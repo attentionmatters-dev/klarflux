@@ -82,11 +82,7 @@ If a task seems to require breaking one of these rules, stop and ask.
 
   ```
   uv sync
-  uv run ruff check
-  uv run ruff format --check
-  uv run mypy
-  uv run pytest
-  uv run python tools/check_commit_hygiene.py origin/main..HEAD
+  tools/check.sh
   uv run python tools/check_personal_data.py
   ```
 
