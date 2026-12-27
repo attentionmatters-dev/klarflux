@@ -105,7 +105,7 @@ The [board](https://github.com/users/attentionmatters-dev/projects/6) shows the 
 src/klarflux/   Python package: models, storage interface, logging
 apps-script/    Alert export script (Google Apps Script) and its tests
 tests/          Tests and synthetic fixtures
-tools/          CI guardrails: commit hygiene, personal data scan, PR titles
+tools/          CI guardrails: shared quality gate, personal data scan
 docs/           Documentation; start with docs/README.md
 .github/        CI workflows, Dependabot, issue and PR templates
 ```

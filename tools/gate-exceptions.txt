@@ -1,0 +1,3 @@
+# Settings in pyproject.toml that switch a part of the quality gate off, one per line:
+# <setting>  # <reason>. A new entry needs the owner's approval.
+tool.ruff.lint.per-file-ignores  # print() in the command line tools; blanket excepts from before the gate

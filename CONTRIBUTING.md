@@ -62,13 +62,14 @@ uv run ruff check            # lint
 uv run ruff format           # format
 uv run mypy                  # type check
 uv run pytest                # test
+tools/check.sh               # tests and the shared quality gate, as in CI
 node --test 'apps-script/test/*.test.js'   # test the Apps Script (Node 22)
 ```
 
 Install the local hooks once per clone and run them once to see that they work; they run before every commit:
 
 ```
-uv run pre-commit install          # ruff, personal data scan, commit hygiene
+uv run pre-commit install          # ruff, personal data scan
 uv run pre-commit run --all-files  # shows that every hook runs
 ```
 
@@ -78,7 +79,9 @@ The personal data scan checks only where a local `.denylist` exists (see below);
 
 **Logging:** write log output only through `klarflux.logging.log_event`, which accepts technical values only. `print()` is banned.
 
-CI runs the same checks on every pull request, plus a secret scan (gitleaks), a personal data scan with the denylist and a pull request title check. Merge only when all checks are green; the ruleset *protect main* enforces this on `main`.
+`tools/gate.sh` loads the shared quality gate ([quality-gate](https://github.com/attentionmatters-dev/quality-gate)) in the version that `ci.yml` pins: types, complexity, coverage of changed lines, duplicates, action pins, file size, known vulnerabilities and commit hygiene. Exceptions from before the gate are listed in `tools/*-exceptions.txt`; the lists only get shorter.
+
+CI runs the same checks on every pull request, plus CodeQL, a secret scan (gitleaks), a personal data scan with the denylist and a pull request title check. Merge only when all checks are green; the ruleset *protect main* enforces the required ones on `main`.
 
 ## Evaluation
 
@@ -96,7 +99,7 @@ When a pull request changes a prompt or an evaluation set on purpose, measure th
 
 ## Workflows
 
-Every `uses:` in `.github/workflows/` references a full commit SHA with the version as a comment, such as `actions/checkout@<sha> # v7.0.1`, because tags can be moved. Dependabot updates SHA and comment together. `setup-uv` installs a fixed `uv` version (`version:`); Dependabot does not update it, so raise it by hand in every workflow when a newer `uv` is needed. Every job has `timeout-minutes`. `tests/test_workflows.py` checks all three rules, the pins with the shared script `tools/check_action_pins.py`.
+Every `uses:` in `.github/workflows/` references a full commit SHA with the version as a comment, such as `actions/checkout@<sha> # v7.0.1`, because tags can be moved. Dependabot updates SHA and comment together. `setup-uv` installs a fixed `uv` version (`version:`); Dependabot does not update it, so raise it by hand in every workflow when a newer `uv` is needed. Every job has `timeout-minutes`. `tests/test_workflows.py` checks the `uv` version and the time limits, the quality gate the pins.
 
 ## Commit identity and hygiene
 
@@ -110,7 +113,7 @@ git config user.email "206081446+attentionmatters-dev@users.noreply.github.com"
 Commits and pull requests contain no tool attribution (no co-author trailers, "generated with" footers or session links). The CI job *Commit hygiene* enforces this for every commit, together with anonymous author and committer addresses. Run it locally before pushing:
 
 ```
-uv run python tools/check_commit_hygiene.py origin/main..HEAD
+tools/gate.sh origin/main..HEAD
 ```
 
 Tools are named once, in the README. Some development environments append attribution footers to issue, pull request and comment texts on their own; the workflow *Strip tool attribution* removes them automatically. To clean all existing texts, run it manually (*Actions → Strip tool attribution → Run workflow*).
