@@ -1,8 +1,9 @@
 name: CodeQL
 
 # Static security analysis of our own code: Python and the
-# workflows. A new finding of severity high or critical blocks the merge
-# (ruleset protect-main). The weekly run applies new queries to unchanged code.
+# workflows. Findings appear under Security and in the pull request; they
+# block the merge once the ruleset protect main has the code scanning rule.
+# The weekly run applies new queries to unchanged code.
 
 on:
   pull_request:

@@ -81,7 +81,7 @@ The personal data scan checks only where a local `.denylist` exists (see below);
 
 `tools/gate.sh` loads the shared quality gate ([quality-gate](https://github.com/attentionmatters-dev/quality-gate)) in the version that `ci.yml` pins: types, complexity, coverage of changed lines, duplicates, action pins, file size, known vulnerabilities and commit hygiene. Exceptions from before the gate are listed in `tools/*-exceptions.txt`; the lists only get shorter.
 
-CI runs the same checks on every pull request, plus CodeQL, a secret scan (gitleaks), a personal data scan with the denylist and a pull request title check. Merge only when all checks are green; the ruleset *protect main* enforces this on `main`.
+CI runs the same checks on every pull request, plus CodeQL, a secret scan (gitleaks), a personal data scan with the denylist and a pull request title check. Merge only when all checks are green; the ruleset *protect main* enforces the required ones on `main`.
 
 ## Evaluation
 
