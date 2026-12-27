@@ -1,0 +1,23 @@
+# Files above 300 lines from before the gate; the length must not grow: path length  # reason
+src/klarflux/application_check.py 424  # split with its next larger change
+src/klarflux/ats_board.py 453  # split with its next larger change
+src/klarflux/career_sitemap.py 465  # split with its next larger change
+src/klarflux/models.py 990  # split with its next larger change
+src/klarflux/role_fit.py 464  # split with its next larger change
+src/klarflux/role_names.py 400  # split with its next larger change
+src/klarflux/run_steps.py 556  # split with its next larger change
+src/klarflux/sheets.py 627  # split with its next larger change
+src/klarflux/storage.py 629  # split with its next larger change
+tests/test_alert_texts.py 406  # split with its next larger change
+tests/test_ats_board.py 427  # split with its next larger change
+tests/test_batching.py 334  # split with its next larger change
+tests/test_career_sitemap.py 462  # split with its next larger change
+tests/test_drive_times.py 431  # split with its next larger change
+tests/test_must_have.py 676  # split with its next larger change
+tests/test_recall_probe.py 504  # split with its next larger change
+tests/test_retrieve.py 719  # split with its next larger change
+tests/test_role_fit.py 637  # split with its next larger change
+tests/test_role_names.py 412  # split with its next larger change
+tests/test_sheets.py 393  # split with its next larger change
+tests/test_shortlist.py 326  # split with its next larger change
+tests/test_work_model.py 314  # split with its next larger change

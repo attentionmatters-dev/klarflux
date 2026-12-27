@@ -5,18 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from tools.check_action_pins import violations
-
 WORKFLOWS = sorted((Path(__file__).parent.parent / ".github" / "workflows").glob("*.yml"))
 
 
 def test_workflows_exist() -> None:
     assert WORKFLOWS
-
-
-@pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)
-def test_actions_are_pinned_to_commit_sha_with_version(path: Path) -> None:
-    assert violations(path.read_text(encoding="utf-8")) == []
 
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)

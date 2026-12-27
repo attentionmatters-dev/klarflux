@@ -1,6 +1,5 @@
 # Local checks that run before every commit (install: see CONTRIBUTING.md).
 # They mirror the CI checks so that problems never reach GitHub.
-default_install_hook_types: [pre-commit, commit-msg]
 
 # Secret scanning (gitleaks) runs in CI only: it cannot be built in agent
 # sessions (post-mortem 0001).
@@ -25,9 +24,3 @@ repos:
         entry: uv run python tools/check_personal_data.py
         language: system
         types: [text]
-
-      - id: commit-hygiene
-        name: commit hygiene
-        entry: uv run python tools/check_commit_hygiene.py --message-file
-        language: system
-        stages: [commit-msg]

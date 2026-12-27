@@ -16,6 +16,7 @@ dev = [
     "mypy>=1.11",
     "pre-commit>=4.0",
     "pytest>=8.3",
+    "pytest-cov>=7.1.0",
     "ruff>=0.6",
 ]
 
@@ -32,6 +33,26 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "T20"]
 
 [tool.ruff.lint.per-file-ignores]
 "tools/*" = ["T20"]
+# From before the quality gate: one bad posting, source or step must not stop the run.
+# Narrowed with the next change to the file; the list only gets shorter.
+"src/klarflux/alert_texts.py" = ["BLE001"]
+"src/klarflux/ats_board.py" = ["BLE001"]
+"src/klarflux/batching.py" = ["BLE001"]
+"src/klarflux/career_sitemap.py" = ["BLE001"]
+"src/klarflux/drive_times.py" = ["BLE001"]
+"src/klarflux/google_drive.py" = ["BLE001"]
+"src/klarflux/logging.py" = ["BLE001"]
+"src/klarflux/must_have_step.py" = ["BLE001"]
+"src/klarflux/outcome.py" = ["BLE001"]
+"src/klarflux/recall_probe.py" = ["BLE001"]
+"src/klarflux/remote_board.py" = ["BLE001"]
+"src/klarflux/role_fit.py" = ["BLE001"]
+"src/klarflux/role_names.py" = ["BLE001"]
+"src/klarflux/shortlist_step.py" = ["BLE001"]
+"src/klarflux/source_inbox.py" = ["BLE001"]
+"src/klarflux/title_shadow.py" = ["BLE001"]
+"src/klarflux/verdicts.py" = ["BLE001"]
+"src/klarflux/work_model.py" = ["BLE001"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -41,6 +62,12 @@ files = ["src", "tests", "tools"]
 [[tool.mypy.overrides]]
 module = ["googleapiclient.*", "google", "google.*"]
 ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["src", "tools"]
+
+[tool.coverage.report]
+include_namespace_packages = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
