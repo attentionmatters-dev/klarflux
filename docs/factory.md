@@ -22,7 +22,7 @@ The shared scripts have their reference implementation and tests in [fruehlux](h
 | Local hooks | `.pre-commit-config.yaml` | Klarflux | adapted | ruff and the personal data scan instead of `tools/check.sh`, so that a commit stays fast. |
 | Secret scan | `.github/workflows/ci.yml`, job *Secret and data scan* | sites, DogBot | adapted | gitleaks plus the scan for personal data. |
 | Dependency updates | `.github/dependabot.yml`, `.github/workflows/dependabot-auto-merge.yml` | Klarflux | adapted | Grouped by update type; patch and minor updates merge automatically on green checks. |
-| Branch protection | GitHub settings, ruleset *protect main* | Klarflux | adapted | No file in the repository; required checks carry the Klarflux job names. |
+| Branch protection | GitHub settings, rulesets *protect main* and *codeql-main* | Klarflux | adapted | No file in the repository; required checks carry the Klarflux job names. |
 | Quality goals | `docs/development/quality.md` | fruehlux ADR-0016 | adapted | The goals are project-specific. |
 | Threat model | `docs/architecture/threat-model.md` | Attention-Matters | adapted | Content is project-specific. |
 | Documentation structure | `docs/README.md`, `tools/check_doc_links.py`, `tests/test_doc_links.py` | Klarflux | adapted | Adds the check for links and the documentation map. |
