@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import re
 import tomllib
-from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Literal
@@ -27,6 +26,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from pypdf import PdfReader
 
+from klarflux.cv_selection import Check, CvLine, PassedOver, check_selection, normalised
 from klarflux.logging import log_event
 
 LETTER_PAGES = 1
@@ -142,7 +142,7 @@ class Requirement(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     name: str = Field(min_length=1)
-    kind: Literal["must", "nice"]
+    kind: Literal["must", "core", "nice"]
     terms: tuple[str, ...] = Field(min_length=1, description="Wording of the posting")
     ids: tuple[str, ...] = Field(default=(), description="Inventory IDs that back it")
 
@@ -159,17 +159,14 @@ class DraftBundle(BaseModel):
     requirements: tuple[Requirement, ...] = Field(
         default=(), description="Must-haves and nice-to-haves of the posting"
     )
+    cv_lines: tuple[CvLine, ...] = Field(default=(), description="Every experience line of the CV")
+    passed_over: tuple[PassedOver, ...] = Field(
+        default=(), description="Every inventory entry not used in the CV, with the reason"
+    )
     inputs: tuple[str, ...] = Field(default=(), description="Documents read, for the record")
     new_facts: tuple[str, ...] = Field(
         default=(), description="Facts proposed for the inventory, pending confirmation"
     )
-
-
-@dataclass(frozen=True)
-class Check:
-    name: str
-    passed: bool
-    detail: str = ""
 
 
 def load_config(path: Path) -> Config:
@@ -219,15 +216,6 @@ def date_forms(day: date) -> tuple[str, ...]:
 def extract_pdf_text(path: Path) -> str:
     """Text of a PDF as a machine reads it, pages in order."""
     return "\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
-
-
-def normalised(text: str) -> str:
-    """Lower case, hyphens between letters dropped, whitespace collapsed.
-
-    PDF text extraction splits hyphenated words ("low- code", "dis-\\ncovery");
-    dropping the hyphen on both sides of a comparison makes them match.
-    """
-    return re.sub(r"\s+", " ", re.sub(r"(?<=\w)-\s*(?=\w)", "", text)).lower()
 
 
 def names_term(text: str, term: str) -> bool:
@@ -413,6 +401,13 @@ def main(argv: list[str] | None = None) -> int:
         cv_text=extract_pdf_text(args.cv_pdf),
         cv_pages=cv_pages,
         sender=config.candidate_name,
+    )
+    checks += check_selection(
+        bundle.cv_lines,
+        passed_over=bundle.passed_over,
+        inventory_ids=bundle.inventory_ids,
+        weights={r.name: r.kind for r in bundle.requirements},
+        cv_text=extract_pdf_text(args.cv_pdf),
     )
     args.record.write_text(run_record(bundle, checks, today), encoding="utf-8")
     failed = [c for c in checks if not c.passed]

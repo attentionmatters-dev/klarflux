@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Application documents (owner, 2026-12-28): the CV shows, for every station, the strongest proofs for the posting from the hiring company's view, each as context → output → outcome in at most 35 words, in an order a reader can retrace. Standard version 2, spec behaviour 2 to 4, skill `draft-application` version 3, writer and recruiter version 2. The recruiter step now sees all inventory entries of a station, not only the selected ones; missing outcomes are asked before drafting. The page limit is 2 throughout (it was 3 in the standard and 2 in the check). `klarflux.application_check` fails a draft whose experience lines lack an outcome, are too long, or whose unused inventory entries have no recorded reason.
 - Skill `draft-application` version 2: the final PDFs sent to an employer are named `<Employer>_<Document>_<Surname>.pdf` and exported from the candidate's current versions (owner, 2026-12-26).
 - The MIT License names "Attention Matters" as copyright holder instead of "kemperfekt", following the renamed GitHub account; the licence terms are unchanged.
 

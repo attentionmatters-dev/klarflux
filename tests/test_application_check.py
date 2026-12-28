@@ -185,7 +185,9 @@ def test_main_writes_record_and_fails_on_findings(tmp_path: Path) -> None:
         ]
     )
     assert code == 1  # the CV has one page instead of two
-    assert "cv-pages: 1 page(s)" in record.read_text(encoding="utf-8")
+    written = record.read_text(encoding="utf-8")
+    assert "cv-pages: 1 page(s)" in written
+    assert "[ ] cv-line-form: no CV lines in the bundle" in written
 
 
 @pytest.mark.parametrize(("extra", "passed"), [(1, True), (2, False)])
