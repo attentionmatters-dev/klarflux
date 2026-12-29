@@ -276,7 +276,7 @@ Status: **open** (being tested), **confirmed**, **refuted**, **withdrawn** (coul
 | **Origin** | The candidate's assumption on 2026-12-18; [spike 0014](../research/spikes/0014-cv-and-cover-letter-standards.md) found it consistent with recruiter surveys but not tested. |
 | **Used in** | [Spec: Application documents](../specs/application-documents.md), [Standard: Application documents](../standards/application-documents.md), CV rule 2 |
 | **Signals for** | Drafts that meet the relevance check's coverage are used as a base; the candidate's edits rarely add proofs; interviews refer to proven requirements. |
-| **Signals against** | The candidate cuts proofs as redundant; the CV grows past 3 pages to meet coverage; no difference in responses. |
+| **Signals against** | The candidate cuts proofs as redundant; the CV grows past its page limit to meet coverage; no difference in responses. |
 | **Review points** | After the spec's three applications; again after 10 applications. |
 | **Status** | Open |
 | **Result** | — |
