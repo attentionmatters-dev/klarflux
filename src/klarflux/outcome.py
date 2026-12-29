@@ -9,9 +9,9 @@ which a number of decisions or applications could be derived (ADR-0011, P8).
 No model call (P4).
 
 - **Precision:** of the postings Klarflux judged from their text and the
-  candidate decided on in the last completed calendar month, the share the
-  candidate decided to apply to, in whole percent. Left out below
-  ``MIN_DECIDED`` decisions. Decisions in the title triage do not count.
+  candidate decided on in the last ``SHORTLISTS`` shortlists, the share the
+  candidate decided to apply to, in whole percent. The window moves on with
+  every shortlist. Decisions in the title triage do not count.
 - **Days to application** (internal): average days from a posting's first finding
   to its first event ``applied``, last ``WINDOW_DAYS`` days, split into its parts
   (``klarflux.outcome_times``, klarflux#344).
@@ -49,8 +49,9 @@ from klarflux.storage import Storage
 from klarflux.title_triage import Texts, in_window, is_triage_dismissal
 
 PREFIX = "outcome_klarflux_"
-MIN_DECIDED = 20
-"""Fewer decisions in a month say little and could be counted back from the percentage."""
+SHORTLISTS = 20
+"""Window of the precision (owner, 2026-12-29). The sheet keeps no old shortlists, so
+the decisions of one day stand for one shortlist."""
 WINDOW_DAYS = 30
 """Days to application show the current state (owner, 2026-12-21)."""
 NAMES = (
@@ -98,33 +99,24 @@ def judged_from_text(
     }
 
 
-def last_month(today: date) -> tuple[date, date]:
-    """First and last day of the last completed calendar month."""
-    end = today.replace(day=1) - timedelta(days=1)
-    return end.replace(day=1), end
-
-
-def precision(
-    verdicts: Sequence[PostingVerdict], judged: set[str], period: tuple[date, date]
-) -> Decimal | None:
+def precision(verdicts: Sequence[PostingVerdict], judged: set[str]) -> Decimal | None:
     """Share of decided shortlist postings the candidate decided to apply to, in whole percent.
 
     The latest verdict of a posting counts. Kept postings the candidate wants to
     read or ask about first are not decided yet.
     """
-    start, end = period
     decided = [
         verdict
         for key, verdict in latest_verdicts(verdicts).items()
         if key in judged
-        and start <= verdict.given_on <= end
         and not is_triage_dismissal(verdict.reason)
         and (verdict.verdict is Verdict.DISMISS or verdict.decision in APPLY_DECISIONS)
     ]
-    if len(decided) < MIN_DECIDED:
-        return None
-    applying = sum(verdict.decision in APPLY_DECISIONS for verdict in decided)
-    return round(Decimal(applying) / len(decided), 2)
+    days = set(sorted({verdict.given_on for verdict in decided})[-SHORTLISTS:])
+    window = [verdict for verdict in decided if verdict.given_on in days]
+    applying = sum(verdict.decision in APPLY_DECISIONS for verdict in window)
+    share = _ratio(applying, len(window))
+    return None if share is None else round(share, 2)
 
 
 def kept_count(verdicts: Sequence[PostingVerdict], judged: set[str]) -> int:
@@ -183,7 +175,7 @@ def compute(
         days_decision_to_application=decision_to_application,
         days_to_shown=to_shown,
         days_shown_to_decision=shown_to_decision,
-        precision=precision(verdicts, judged, last_month(run_at.date())),
+        precision=precision(verdicts, judged),
         recall=recall,
         without_text=_ratio(sum(p.posting_key not in judged for p in recent), len(recent)),
         sample_wrong=latest_wrong,

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -19,9 +19,9 @@ from klarflux.models import (
     Verdict,
 )
 from klarflux.outcome import (
-    MIN_DECIDED,
     NAMES,
     PREFIX,
+    SHORTLISTS,
     Figures,
     compute,
     publish,
@@ -223,10 +223,10 @@ def test_publish_without_path_writes_nothing(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
-NOVEMBER = date(2026, 11, 20)
+START = date(2026, 12, 1)
 
 
-def decided(number: int, decision: Decision | None, given_on: date = NOVEMBER) -> PostingVerdict:
+def decided(number: int, decision: Decision | None, given_on: date = START) -> PostingVerdict:
     """A verdict with the decision, or a dismissal without one."""
     return PostingVerdict(
         posting_key=f"https://jobs.example.com/{number}",
@@ -238,12 +238,11 @@ def decided(number: int, decision: Decision | None, given_on: date = NOVEMBER) -
 
 
 def precision_of(verdicts: list[PostingVerdict], source: str = TEXT_SOURCE) -> Decimal | None:
-    """Precision in a run of December 2026, with one posting per verdict."""
+    """Precision with one posting per verdict."""
     numbers = range(1, len(verdicts) + 1)
     postings = [post(n, source=source) for n in numbers]
-    return compute(
-        postings, [fit(n) for n in numbers], verdicts, [], [], TEXTS, 0, RUN_AT
-    ).precision
+    fits = [fit(n) for n in numbers]
+    return compute(postings, fits, verdicts, [], [], TEXTS, 0, RUN_AT).precision
 
 
 def test_precision_is_the_share_to_apply_to_in_whole_percent() -> None:
@@ -254,29 +253,23 @@ def test_precision_is_the_share_to_apply_to_in_whole_percent() -> None:
 
 def test_precision_leaves_out_postings_not_decided_yet() -> None:
     verdicts = [decided(1, Decision.READ_FIRST), decided(2, Decision.ASK_FIRST)]
-    verdicts += [decided(n, Decision.APPLY) for n in range(3, 3 + MIN_DECIDED)]
+    assert precision_of(verdicts) is None
+    assert precision_of([*verdicts, decided(3, Decision.APPLY)]) == Decimal(1)
+
+
+def test_the_window_moves_on_with_every_shortlist() -> None:
+    """One dismissal on the first day, then one application a day."""
+    verdicts = [decided(1, None)]
+    verdicts += [
+        decided(n + 1, Decision.APPLY, START + timedelta(days=n)) for n in range(1, SHORTLISTS)
+    ]
+    assert precision_of(verdicts) == Decimal("0.95")  # 19 of 20, the first day still counts
+    verdicts.append(decided(SHORTLISTS + 1, Decision.APPLY, START + timedelta(days=SHORTLISTS)))
     assert precision_of(verdicts) == Decimal(1)
 
 
-def test_precision_is_missing_below_the_minimum() -> None:
-    enough = [decided(n, Decision.APPLY) for n in range(1, MIN_DECIDED + 1)]
-    assert precision_of(enough) == Decimal(1)
-    assert precision_of(enough[:-1]) is None
-
-
-def test_precision_counts_only_the_last_completed_month() -> None:
-    for day in (date(2026, 10, 31), date(2026, 12, 1)):
-        verdicts = [decided(n, Decision.APPLY, day) for n in range(1, MIN_DECIDED + 1)]
-        assert precision_of(verdicts) is None
-
-
 def test_precision_ignores_the_title_triage_and_postings_without_text() -> None:
-    verdicts = [decided(n, Decision.APPLY) for n in range(1, MIN_DECIDED + 1)]
-    assert precision_of(verdicts, source="example-alert") is None
-    triage = [
-        v.model_copy(
-            update={"reason": DISMISS_REASON, "decision": None, "verdict": Verdict.DISMISS}
-        )
-        for v in verdicts
-    ]
-    assert precision_of(triage) is None
+    verdict = decided(1, Decision.APPLY)
+    assert precision_of([verdict], source="example-alert") is None
+    changes = {"reason": DISMISS_REASON, "decision": None, "verdict": Verdict.DISMISS}
+    assert precision_of([verdict.model_copy(update=changes)]) is None
