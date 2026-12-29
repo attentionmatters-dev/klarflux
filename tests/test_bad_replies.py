@@ -7,9 +7,7 @@ import io
 import json
 import sys
 from collections.abc import Callable
-from datetime import UTC, date, datetime
-from decimal import Decimal
-from pathlib import Path
+from datetime import date
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
@@ -23,14 +21,12 @@ from klarflux.ats_board import collect as collect_boards
 from klarflux.career_sitemap import collect as collect_sitemaps
 from klarflux.drive_times import Nearby, look_up, presence_limit
 from klarflux.fetching import FetchError, UrlFetcher
-from klarflux.outcome import compute, publish
 from klarflux.route_service import GEOCODE_URL, ROUTE_URL, InvalidAnswer, RouteService
 from klarflux.shortlist_step import run_step as rank
 from klarflux.storage import InMemoryStorage, StorageError
 from klarflux.verdicts import parse_inbox
 from tests.factories import source
 from tests.test_drive_times import HOME_AT, NEAR_AT, FakeFetcher, presence
-from tests.test_outcome import RUN_AT, TEXTS, fit, post, sample, verdict
 
 DAY = date(2026, 12, 25)
 
@@ -143,28 +139,13 @@ def test_an_unreadable_buffer_file_is_counted_and_the_others_are_read(
     assert extract([b""]).errors == {"invalid_record": 1}
 
 
-# Shortlist and public figures
+# Shortlist
 
 
-def test_after_a_failed_shortlist_the_run_has_an_error_and_no_recall(tmp_path: Path) -> None:
+def test_after_a_failed_shortlist_the_run_has_an_error() -> None:
     class Broken(InMemoryStorage):
         def replace_shortlist(self, items: Any) -> None:
             raise StorageError("unavailable")
 
     step = rank(Broken())
     assert step.errors == {"shortlist-unwritable": 1}
-    assert step.sorted_out_for_good is None
-    assert rank(InMemoryStorage()).sorted_out_for_good == 0
-    target = tmp_path / "figures.prom"
-    publish(InMemoryStorage(), None, str(target), datetime(2026, 12, 25, tzinfo=UTC))
-    assert "recall" not in target.read_text(encoding="utf-8")
-
-
-def test_recall_needs_the_number_sorted_out() -> None:
-    def recall(sorted_out: int | None) -> object:
-        rows = sample(date(2026, 12, 14), 20, 1)
-        kept = [verdict(1, "keep")]
-        return compute([post(1)], [fit(1)], kept, [], rows, TEXTS, sorted_out, RUN_AT).recall
-
-    assert recall(20) == Decimal("0.5")
-    assert recall(None) is None

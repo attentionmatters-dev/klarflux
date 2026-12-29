@@ -319,7 +319,7 @@ def test_verdict_step_is_recorded_in_run_and_summary(step_summary: Path) -> None
     assert logged.verdict_lines_invalid == 1
     assert "verdict" not in " ".join(logged.error_types)
     text = step_summary.read_text(encoding="utf-8")
-    assert "| Verdicts taken over | 1 |" in text
+    assert "Verdicts taken over" not in text  # the page is public
     assert "| Verdict lines invalid | 1 |" in text
     assert "Synthetic reason" not in text
 
@@ -477,7 +477,6 @@ def test_must_have_step_is_recorded_in_run_and_summary(step_summary: Path) -> No
     assert logged.must_have_conflicts == 0
     text = step_summary.read_text(encoding="utf-8")
     assert "| Must-have checked | 4 |" in text
-    assert "| Validation: dismissals taken over | 0 of 0 |" in text
     assert "No posting text" not in text
 
 

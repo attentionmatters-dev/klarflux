@@ -5,8 +5,8 @@ name: Retrieve postings
 # appends new ones to the Klarflux sheet (#8). Logs counts only (P8).
 # Started three times a day by the alert export through the GitHub API (ADR-0037)
 # and by hand; writes a content-free summary on the run page. On main, a second
-# job without Google access pushes the outcome figures (counts and shares only)
-# to the platform's Pushgateway (docs/product/outcome-kpis.md, fruehlux ADR-0034).
+# job without Google access pushes the outcome figures (shares only,
+# fit for publication, because this log is public) to the platform's Pushgateway (docs/product/outcome-kpis.md, fruehlux ADR-0034).
 
 on:
   workflow_dispatch:
@@ -96,9 +96,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       id-token: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Check the set-up
         id: setup
         env:
@@ -124,9 +129,12 @@ jobs:
         if: steps.setup.outputs.ready == 'true'
         env:
           FIGURES: ${{ needs.extract.outputs.figures }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NAS: ${{ vars.NAS_TAILNET_ADDRESS }}
+        # PUT replaces the whole group, so that a figure that is no longer sent disappears.
         run: |
           echo "$FIGURES" | base64 -d > figures.prom
-          grep -c '^outcome_klarflux_' figures.prom
-          curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 \
+          python3 tools/run_success.py "$GITHUB_REPOSITORY" >> figures.prom
+          cat figures.prom
+          curl --request PUT --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 \
             --data-binary @figures.prom "http://$NAS:9091/metrics/job/outcome_klarflux"

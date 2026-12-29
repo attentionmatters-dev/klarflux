@@ -240,23 +240,20 @@ def _boards(s: BoardStep) -> Report:
 
 
 def _must_have(s: MustHaveStep) -> Report:
-    validation = {
-        "validation_kept_conflict": s.validation.kept_conflict,
-        "validation_dismissed_checked": s.validation.dismissed_checked,
-        "validation_dismissed_conflict": s.validation.dismissed_conflict,
-    }
     return Report(
         fields={
             "must_have_checked": s.checked,
             "must_have_conflicts": s.conflicts,
             "must_have_without_text": s.without_text,
-            **validation,
+            "validation_kept_conflict": s.validation.kept_conflict,
+            "validation_dismissed_checked": s.validation.dismissed_checked,
+            "validation_dismissed_conflict": s.validation.dismissed_conflict,
         },
         log={
             "checked": s.checked,
             "conflicts": s.conflicts,
             "without_text": s.without_text,
-            **validation,
+            "validation_kept_conflict": s.validation.kept_conflict,
             "max_output_tokens": s.max_output_tokens,
             "notices": len(s.notices),
         },
@@ -312,12 +309,8 @@ def _verdicts(s: VerdictStep) -> Report:
             "application_events_taken_over": s.events_taken_over,
             "verdict_lines_invalid": s.invalid,
         },
-        log={
-            "taken_over": s.taken_over,
-            "application_events_taken_over": s.events_taken_over,
-            "invalid": s.invalid,
-            "notices": len(s.notices),
-        },
+        # The log is public: how much the candidate decided or applied stays in the sheet.
+        log={"invalid": s.invalid, "notices": len(s.notices)},
         notices=s.notices,
         errors=s.errors,
     )
@@ -372,10 +365,8 @@ def _shortlist(s: ShortlistStep) -> Report:
         },
         log={
             "entries": s.entries,
-            "in_progress": s.in_progress,
             "copies_by_link": s.copies_by_link,
             "copies_by_title": s.copies_by_title,
-            "dealt_with": s.dealt_with,
             "copies_merged": s.copies_merged,
             "must_have_excluded": s.must_have_excluded,
             "location_excluded": s.location_excluded,
