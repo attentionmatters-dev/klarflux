@@ -127,7 +127,9 @@ def main(
         notices=[*outcome.notices, *invalid_tabs_notice(getattr(storage, "invalid_tabs", ()))],
         status=outcome.summary_rows,
     )
-    publish_outcome(storage, os.environ.get("KLARFLUX_OUTCOME_FILE", ""), now())
+    shortlist = outcome.steps.get("shortlist")
+    sorted_out = shortlist.sorted_out_for_good if shortlist else None
+    publish_outcome(storage, sorted_out, os.environ.get("KLARFLUX_OUTCOME_FILE", ""), now())
     return 0
 
 

@@ -47,6 +47,18 @@ class ShortlistStep:
     errors: Counter[str] = field(default_factory=Counter)
     notices: list[str] = field(default_factory=list)
 
+    @property
+    def sorted_out_for_good(self) -> int | None:
+        """Postings no later run brings back; None if this run could not tell."""
+        if self.errors[SHORTLIST_ERROR]:
+            return None
+        return (
+            self.must_have_excluded
+            + self.location_excluded
+            + self.level_excluded
+            + self.role_fit_excluded
+        )
+
 
 def run_step(storage: Storage, today: date | None = None) -> ShortlistStep:
     """Rewrite the shortlist; never fails the run.
