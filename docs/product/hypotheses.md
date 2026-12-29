@@ -2,7 +2,7 @@
 
 - **Purpose:** Register of unproven ideas behind features, with signals and review points.
 - **Status:** Current
-- **Date:** 2026-12-24 (last change)
+- **Date:** 2026-12-29 (last change)
 
 Some features rest on ideas that are plausible but not proven. They are recorded here, marked where they are used, and tested deliberately in the candidate's own use, like a proof of concept.
 
@@ -304,9 +304,9 @@ Status: **open** (being tested), **confirmed**, **refuted**, **withdrawn** (coul
 | **Signals for** | Measured time per application, including rework, stays well below the manual assumption. |
 | **Signals against** | Measured time approaches the manual assumption, or quality drops so that more rework is needed. |
 | **Review points** | After five applications with measured time. |
-| **Status** | Open |
-| **Result** | — |
-| **Note** | The candidate reports that this has already happened; a measured figure is missing (so far assumptions and the one to two hours of rework observed for H14). |
+| **Status** | Confirmed |
+| **Result** | Confirmed on 2026-12-29 by the candidate's own experience: an application takes a few minutes to at most one hour, before it took about half a day. Not measured. |
+| **Note** | The review point asked for measured times; the owner decided on 2026-12-29 that the experience is sufficient evidence. The project page names it as experience. |
 
 ### H25 — An early application raises the chance of an interview
 

@@ -4,7 +4,8 @@ What Klarflux achieves for the candidate, measured daily and shown on the projec
 
 ## Rules
 
-- Counts and durations only. No employer, posting, title, link, contact or note ever leaves the sheet, also not as a label (ADR-0011, P8).
+- Shares and durations only, in whole percent and whole days. No employer, posting, title, link, contact or note ever leaves the sheet, also not as a label (ADR-0011, P8).
+- How much the candidate decides or applies is personal. No number of decisions or applications appears in a figure, a log or a run summary, and none may be derivable from a published figure (owner, 2026-12-29). The run log in the sheet keeps the counts.
 - The daily run computes the figures after it has written the sheet (`klarflux.outcome`) and writes them to a file; on `main`, a separate job without Google access pushes the file to the platform's Pushgateway (tag `tag:metrics`, fruehlux ADR-0034). Series have the prefix `outcome_klarflux_` and no labels.
 - A test checks that the pushed payload holds only known series with numbers and no text from the sheet.
 
@@ -21,15 +22,16 @@ What Klarflux achieves for the candidate, measured daily and shown on the projec
 
 Dates have day precision only; the sheet stores no times.
 
-## Public selection (owner, 2026-12-21)
+## Public selection (owner, 2026-12-29)
 
-The project page shows three figures. The other KPIs stay internal. Replaces the selection of 2026-12-20 (funnel in percent and wrongly sorted out), because precision and recall are the standard measures for this question.
+The project page shows two figures, both in percent. Replaces the selection of 2026-12-21; days to application and recall stay internal.
 
-- **Days from finding to application** (headline): average days from a posting's first finding to its first event `applied`, for applications reported in the last 30 days (owner, 2026-12-21). Always from the finding date. Internally split into finding to the decision *apply* and that decision to `applied`. The candidate reports `applied`; a forgotten report lengthens the figure.
-- **Precision:** of the postings Klarflux judged from their text and the candidate decided on in the last 30 days, the share the candidate kept (owner, 2026-12-21: the current state, not the whole history). Decisions in the title triage are the candidate's own judgement and do not count.
-- **Recall (estimate):** kept postings against kept postings plus the postings Klarflux sorted out wrongly. The wrong ones are estimated from all checked weekly samples of `sorted_out` (quality goal Q6): their share of wrong exclusions times the postings sorted out for good. Postings Klarflux never found are a question of the sources and stay with the recall probe (internal).
+- **Successful runs:** share of the finished runs of the workflow *Retrieve postings* on `main` in the last 30 days that ended without an error, rounded down to a whole percent; runs cancelled by hand do not count (`tools/run_success.py`). Target 100 %.
+- **Precision:** of the shortlist postings the candidate decided on in the last 20 shortlists, the share the candidate decided to apply to, in whole percent. A posting counts when Klarflux judged it from its text; the title triage does not count, nor does a kept posting the candidate wants to read or ask about first. The window moves on with every shortlist. The sheet keeps no old shortlists, so the decisions of one day stand for one shortlist. The number of decisions is not published. The target is set after the first value.
 
-Pushed series (`outcome_klarflux_` plus): `days_to_application`, `days_to_decision` and `days_decision_to_application` (internal), `days_to_shown` and `days_shown_to_decision` (internal estimate: shown is the first day of a role fit *fits* or *unsure*, or the finding day for the title triage; #344), `precision_ratio`, `recall_ratio`, `without_text_ratio` (internal: share of postings found since the title triage started without a role fit from text), `sample_wrong_ratio` and `sample_week_timestamp_seconds` (latest checked sample, for the alert above 1 in 20), `run_timestamp_seconds` (for the alert on a missing run). A figure without data is left out.
+Internal figures: average days from a posting's first finding to its first event `applied` in the last 30 days, split into finding to decision and decision to `applied`, and finding to shown and shown to decision (estimate, #344); recall (estimate from all checked weekly samples of `sorted_out`); share of postings without a role fit from text.
+
+Pushed series (`outcome_klarflux_` plus): `run_success_ratio`, `precision_ratio`, `days_to_application`, `days_to_decision`, `days_decision_to_application`, `days_to_shown`, `days_shown_to_decision`, `recall_ratio`, `without_text_ratio`, `sample_wrong_ratio` and `sample_week_timestamp_seconds` (latest checked sample of `sorted_out`, for the alert above 1 in 20), `run_timestamp_seconds` (for the alert on a missing run). A figure without data is left out.
 
 ## Set-up
 

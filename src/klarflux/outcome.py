@@ -1,27 +1,26 @@
-"""Public outcome figures for the project page (docs/product/outcome-kpis.md).
+"""Outcome figures of the run (docs/product/outcome-kpis.md).
 
 Computed after a successful run from what the sheet holds, and written in the
 Prometheus text format to the file named by ``KLARFLUX_OUTCOME_FILE``. A
 separate job without Google access pushes the file to the platform's
-Pushgateway (fruehlux ADR-0034). Counts, shares and durations only: no
-employer, title, link or note ever leaves the sheet, also not as a label
-(ADR-0011, P8). No model call (P4).
+Pushgateway (fruehlux ADR-0034). The logs of that job are public, so every
+figure must be fit for publication: whole days and whole percent, no label, and nothing from
+which a number of decisions or applications could be derived (ADR-0011, P8).
+No model call (P4).
 
-- **Days to application:** average days from a posting's first finding to its
-  first event ``applied``, for applications reported in the last ``WINDOW_DAYS``
-  days. Internally split into finding to the decision *apply* and that
-  decision to ``applied``, and finding to decision again into finding to
-  shown (estimate, ``first_shown``) and shown to decision (klarflux#344).
 - **Precision:** of the postings Klarflux judged from their text and the
-  candidate decided in the last ``WINDOW_DAYS`` days, the share the
-  candidate kept. Decisions in the title triage are the candidate's own
-  judgement and do not count.
-- **Recall (estimate):** kept postings (since the start) against kept postings plus the postings
-  Klarflux sorted out wrongly. The wrong ones are estimated from all checked
-  weekly samples of ``sorted_out``: their share of wrong exclusions times the
-  postings sorted out for good.
-- **Without text:** share of the postings found since the title triage
-  started that have no role fit judged from a text (internal).
+  candidate decided on in the last ``SHORTLISTS`` shortlists, the share the
+  candidate decided to apply to, in whole percent. The window moves on with
+  every shortlist. Decisions in the title triage do not count.
+- **Days to application** (internal): average days from a posting's first finding
+  to its first event ``applied``, last ``WINDOW_DAYS`` days, split into its parts
+  (``klarflux.outcome_times``, klarflux#344).
+- **Recall, estimate** (internal): kept postings against kept postings plus the
+  postings sorted out wrongly, estimated from all checked weekly samples.
+- **Without text** (internal): share of the postings found since the title triage
+  started that have no role fit judged from a text.
+- **Sample:** share of wrong exclusions in the latest checked weekly sample of
+  ``sorted_out``, for the platform's alert.
 """
 
 from __future__ import annotations
@@ -34,6 +33,7 @@ from pathlib import Path
 
 from klarflux.logging import log_event
 from klarflux.models import (
+    APPLY_DECISIONS,
     ApplicationEvent,
     EvaluationRow,
     Posting,
@@ -42,19 +42,18 @@ from klarflux.models import (
     Verdict,
     latest_verdicts,
 )
-from klarflux.outcome_times import (
-    days_to_application,
-    shown_days,
-    split_days,
-)
+from klarflux.outcome_times import days_to_application, shown_days, split_days
 from klarflux.outcome_times import ratio as _ratio
 from klarflux.sorted_out_sample import TOUCHPOINT as SAMPLE_TOUCHPOINT
 from klarflux.storage import Storage
 from klarflux.title_triage import Texts, in_window, is_triage_dismissal
 
 PREFIX = "outcome_klarflux_"
+SHORTLISTS = 20
+"""Window of the precision (owner, 2026-12-29). The sheet keeps no old shortlists, so
+the decisions of one day stand for one shortlist."""
 WINDOW_DAYS = 30
-"""Owner, 2026-12-21: precision and days to application show the current state."""
+"""Days to application show the current state (owner, 2026-12-21)."""
 NAMES = (
     "days_to_application",
     "days_to_decision",
@@ -100,24 +99,32 @@ def judged_from_text(
     }
 
 
-def kept_and_dismissed(
-    verdicts: Sequence[PostingVerdict], judged: set[str], since: date | None = None
-) -> tuple[int, int]:
-    """Latest verdicts on postings Klarflux judged from text, without title triage.
+def precision(verdicts: Sequence[PostingVerdict], judged: set[str]) -> Decimal | None:
+    """Share of decided shortlist postings the candidate decided to apply to, in whole percent.
 
-    With ``since``, only verdicts given on or after that day count.
+    The latest verdict of a posting counts. Kept postings the candidate wants to
+    read or ask about first are not decided yet.
     """
-    kept = dismissed = 0
-    for key, verdict in latest_verdicts(verdicts).items():
-        if key not in judged or is_triage_dismissal(verdict.reason):
-            continue
-        if since is not None and verdict.given_on < since:
-            continue
-        if verdict.verdict is Verdict.KEEP:
-            kept += 1
-        else:
-            dismissed += 1
-    return kept, dismissed
+    decided = [
+        verdict
+        for key, verdict in latest_verdicts(verdicts).items()
+        if key in judged
+        and not is_triage_dismissal(verdict.reason)
+        and (verdict.verdict is Verdict.DISMISS or verdict.decision in APPLY_DECISIONS)
+    ]
+    days = set(sorted({verdict.given_on for verdict in decided})[-SHORTLISTS:])
+    window = [verdict for verdict in decided if verdict.given_on in days]
+    applying = sum(verdict.decision in APPLY_DECISIONS for verdict in window)
+    share = _ratio(applying, len(window))
+    return None if share is None else round(share, 2)
+
+
+def kept_count(verdicts: Sequence[PostingVerdict], judged: set[str]) -> int:
+    """Postings judged from text whose latest verdict is *keep*, since the start."""
+    return sum(
+        key in judged and verdict.verdict is Verdict.KEEP
+        for key, verdict in latest_verdicts(verdicts).items()
+    )
 
 
 def sample_figures(
@@ -152,14 +159,13 @@ def compute(
     run_at: datetime,
 ) -> Figures:
     judged = judged_from_text(postings, role_fits, texts)
-    kept, _ = kept_and_dismissed(verdicts, judged)
     since = run_at.date() - timedelta(days=WINDOW_DAYS - 1)
-    recent_kept, recent_dismissed = kept_and_dismissed(verdicts, judged, since)
     to_decision, decision_to_application = split_days(postings, verdicts, events, since)
     to_shown, shown_to_decision = shown_days(postings, role_fits, verdicts, events, since)
     wrong_share, latest_wrong, week = sample_figures(evaluations)
     recall = None
     if wrong_share is not None and sorted_out_for_good is not None:
+        kept = kept_count(verdicts, judged)
         recall = _ratio(kept, kept + wrong_share * sorted_out_for_good)
     recent = [p for p in postings if in_window(p)]
     return Figures(
@@ -169,7 +175,7 @@ def compute(
         days_decision_to_application=decision_to_application,
         days_to_shown=to_shown,
         days_shown_to_decision=shown_to_decision,
-        precision=_ratio(recent_kept, recent_kept + recent_dismissed),
+        precision=precision(verdicts, judged),
         recall=recall,
         without_text=_ratio(sum(p.posting_key not in judged for p in recent), len(recent)),
         sample_wrong=latest_wrong,
@@ -196,14 +202,22 @@ def _values(figures: Figures) -> Mapping[str, Decimal | float | None]:
     }
 
 
+def _number(name: str, value: Decimal | float) -> str:
+    """Whole days and whole percent, so that no count can be derived from a figure."""
+    if name.startswith("days_"):
+        return f"{value:.0f}"
+    if name.endswith("_seconds"):
+        return str(int(value))
+    return f"{value:.2f}"
+
+
 def render(figures: Figures) -> str:
     """The figures in the Prometheus text format; missing figures are left out."""
     lines: list[str] = []
     for name, value in _values(figures).items():
         if value is None:
             continue
-        number = str(int(value)) if name.endswith("_seconds") else f"{float(value):.4f}"
-        lines += [f"# TYPE {PREFIX}{name} gauge", f"{PREFIX}{name} {number}"]
+        lines += [f"# TYPE {PREFIX}{name} gauge", f"{PREFIX}{name} {_number(name, value)}"]
     return "\n".join(lines) + "\n"
 
 

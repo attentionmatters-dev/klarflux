@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -21,6 +21,7 @@ from klarflux.models import (
 from klarflux.outcome import (
     NAMES,
     PREFIX,
+    SHORTLISTS,
     Figures,
     compute,
     publish,
@@ -111,27 +112,6 @@ def test_days_to_application_averages_from_first_finding_to_first_applied() -> N
     assert days_to_application(postings, []) is None
 
 
-def test_precision_counts_only_postings_judged_from_text_without_title_triage() -> None:
-    postings = [post(1), post(2), post(3), post(4, source="example-alert")]
-    figures = compute(
-        postings,
-        [fit(1), fit(2), fit(3), fit(4)],
-        [
-            verdict(1, "keep"),
-            verdict(2, "keep"),
-            verdict(3, "dismiss"),
-            verdict(4, "dismiss", DISMISS_REASON),
-        ],
-        [],
-        [],
-        TEXTS,
-        0,
-        RUN_AT,
-    )
-    assert figures.precision is not None
-    assert round(figures.precision, 4) == Decimal("0.6667")
-
-
 def test_recall_estimates_misses_from_all_checked_samples() -> None:
     postings = [post(n) for n in range(1, 7)]
     rows = sample(date(2026, 12, 7), 20, 1) + sample(date(2026, 12, 14), 20, 1)
@@ -160,6 +140,42 @@ def test_without_text_share_counts_recent_postings_without_a_role_fit_from_text(
     postings = [post(1), post(2, source="example-alert"), post(3, found_on=date(2026, 11, 1))]
     figures = compute(postings, [fit(1), fit(2)], [], [], [], TEXTS, 0, RUN_AT)
     assert figures.without_text == Decimal("0.5")
+
+
+def test_days_to_application_counts_only_applications_of_the_window() -> None:
+    postings = [post(1, found_on=date(2026, 10, 1)), post(2, found_on=date(2026, 12, 10))]
+    events = [applied(1, date(2026, 11, 1)), applied(2, date(2026, 12, 11))]
+    figures = compute(postings, [], [], events, [], TEXTS, 0, RUN_AT)
+    assert figures.days_to_application == Decimal(1)
+
+
+def test_split_days_separates_decision_and_sending() -> None:
+    postings = [post(1, found_on=date(2026, 12, 10)), post(2, found_on=date(2026, 12, 12))]
+    verdicts = [apply_verdict(1, date(2026, 12, 12)), apply_verdict(2, date(2026, 12, 12))]
+    events = [applied(1, date(2026, 12, 15)), applied(2, date(2026, 12, 13))]
+    to_decision, to_applied = split_days(postings, verdicts, events, date(2026, 11, 22))
+    assert (to_decision, to_applied) == (Decimal(1), Decimal(2))
+
+
+def test_shown_days_split_the_time_before_the_decision() -> None:
+    postings = [post(1, found_on=date(2026, 12, 10)), post(2, found_on=date(2026, 12, 12))]
+    fits = [
+        fit(1, "does_not_fit").model_copy(update={"classified_on": date(2026, 12, 10)}),
+        fit(1).model_copy(update={"classified_on": date(2026, 12, 13)}),
+    ]
+    # Posting 2 has no role fit: it went to the title triage when found.
+    verdicts = [apply_verdict(1, date(2026, 12, 14)), apply_verdict(2, date(2026, 12, 14))]
+    events = [applied(1, date(2026, 12, 15)), applied(2, date(2026, 12, 15))]
+    to_shown, to_decision = shown_days(postings, fits, verdicts, events, date(2026, 11, 22))
+    assert (to_shown, to_decision) == (Decimal("1.5"), Decimal("1.5"))
+
+
+def test_figures_are_whole_days_and_whole_percent() -> None:
+    """More decimals would let anyone count back how many applications there were."""
+    figures = Figures(run_at=RUN_AT, days_to_application=Decimal(23) / 7, recall=Decimal(6) / 17)
+    lines = render(figures).splitlines()
+    assert f"{PREFIX}days_to_application 3" in lines
+    assert f"{PREFIX}recall_ratio 0.35" in lines
 
 
 def test_payload_holds_only_known_series_with_numbers() -> None:
@@ -207,42 +223,53 @@ def test_publish_without_path_writes_nothing(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
-def test_precision_counts_only_verdicts_of_the_last_30_days() -> None:
-    old = PostingVerdict(
-        posting_key="https://jobs.example.com/2",
-        given_on=date(2026, 11, 1),
-        verdict=Verdict.DISMISS,
-        taken_over_on=date(2026, 11, 1),
+START = date(2026, 12, 1)
+
+
+def decided(number: int, decision: Decision | None, given_on: date = START) -> PostingVerdict:
+    """A verdict with the decision, or a dismissal without one."""
+    return PostingVerdict(
+        posting_key=f"https://jobs.example.com/{number}",
+        given_on=given_on,
+        verdict=Verdict.KEEP if decision else Verdict.DISMISS,
+        decision=decision,
+        taken_over_on=given_on,
     )
-    figures = compute(
-        [post(1), post(2)], [fit(1), fit(2)], [verdict(1, "keep"), old], [], [], TEXTS, 0, RUN_AT
-    )
-    assert figures.precision == Decimal(1)
 
 
-def test_days_to_application_counts_only_applications_of_the_window() -> None:
-    postings = [post(1, found_on=date(2026, 10, 1)), post(2, found_on=date(2026, 12, 10))]
-    events = [applied(1, date(2026, 11, 1)), applied(2, date(2026, 12, 11))]
-    figures = compute(postings, [], [], events, [], TEXTS, 0, RUN_AT)
-    assert figures.days_to_application == Decimal(1)
+def precision_of(verdicts: list[PostingVerdict], source: str = TEXT_SOURCE) -> Decimal | None:
+    """Precision with one posting per verdict."""
+    numbers = range(1, len(verdicts) + 1)
+    postings = [post(n, source=source) for n in numbers]
+    fits = [fit(n) for n in numbers]
+    return compute(postings, fits, verdicts, [], [], TEXTS, 0, RUN_AT).precision
 
 
-def test_split_days_separates_decision_and_sending() -> None:
-    postings = [post(1, found_on=date(2026, 12, 10)), post(2, found_on=date(2026, 12, 12))]
-    verdicts = [apply_verdict(1, date(2026, 12, 12)), apply_verdict(2, date(2026, 12, 12))]
-    events = [applied(1, date(2026, 12, 15)), applied(2, date(2026, 12, 13))]
-    to_decision, to_applied = split_days(postings, verdicts, events, date(2026, 11, 22))
-    assert (to_decision, to_applied) == (Decimal(1), Decimal(2))
+def test_precision_is_the_share_to_apply_to_in_whole_percent() -> None:
+    verdicts = [decided(1, Decision.APPLY), decided(2, Decision.APPLY_WITH_QUESTION)]
+    verdicts += [decided(n, None) for n in range(3, 22)]
+    assert precision_of(verdicts) == Decimal("0.10")  # 2 of 21
 
 
-def test_shown_days_split_the_time_before_the_decision() -> None:
-    postings = [post(1, found_on=date(2026, 12, 10)), post(2, found_on=date(2026, 12, 12))]
-    fits = [
-        fit(1, "does_not_fit").model_copy(update={"classified_on": date(2026, 12, 10)}),
-        fit(1).model_copy(update={"classified_on": date(2026, 12, 13)}),
+def test_precision_leaves_out_postings_not_decided_yet() -> None:
+    verdicts = [decided(1, Decision.READ_FIRST), decided(2, Decision.ASK_FIRST)]
+    assert precision_of(verdicts) is None
+    assert precision_of([*verdicts, decided(3, Decision.APPLY)]) == Decimal(1)
+
+
+def test_the_window_moves_on_with_every_shortlist() -> None:
+    """One dismissal on the first day, then one application a day."""
+    verdicts = [decided(1, None)]
+    verdicts += [
+        decided(n + 1, Decision.APPLY, START + timedelta(days=n)) for n in range(1, SHORTLISTS)
     ]
-    # Posting 2 has no role fit: it went to the title triage when found.
-    verdicts = [apply_verdict(1, date(2026, 12, 14)), apply_verdict(2, date(2026, 12, 14))]
-    events = [applied(1, date(2026, 12, 15)), applied(2, date(2026, 12, 15))]
-    to_shown, to_decision = shown_days(postings, fits, verdicts, events, date(2026, 11, 22))
-    assert (to_shown, to_decision) == (Decimal("1.5"), Decimal("1.5"))
+    assert precision_of(verdicts) == Decimal("0.95")  # 19 of 20, the first day still counts
+    verdicts.append(decided(SHORTLISTS + 1, Decision.APPLY, START + timedelta(days=SHORTLISTS)))
+    assert precision_of(verdicts) == Decimal(1)
+
+
+def test_precision_ignores_the_title_triage_and_postings_without_text() -> None:
+    verdict = decided(1, Decision.APPLY)
+    assert precision_of([verdict], source="example-alert") is None
+    changes = {"reason": DISMISS_REASON, "decision": None, "verdict": Verdict.DISMISS}
+    assert precision_of([verdict.model_copy(update=changes)]) is None

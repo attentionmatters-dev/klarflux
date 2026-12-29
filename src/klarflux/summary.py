@@ -2,7 +2,9 @@
 
 GitHub shows the Markdown written to ``GITHUB_STEP_SUMMARY`` at the top of a
 run's page. The summary is built from the run log row and the hand-over count
-only, so it holds technical information and never posting content (P8).
+only, so it holds technical information and never posting content (P8). The page
+is public: how many postings the candidate kept, dismissed or applied to stays
+in the tab ``runs`` of the sheet.
 Outside GitHub Actions nothing is written.
 """
 
@@ -51,8 +53,6 @@ def render(
         ("Role fit with posting text", str(run.postings_with_text)),
         ("Role fit from title only (must be 0)", str(run.judged_without_text)),
         ("AI cost (EUR, estimate)", f"{run.cost_eur:.4f}"),
-        ("Verdicts taken over", str(run.verdicts_taken_over)),
-        ("Application events taken over", str(run.application_events_taken_over)),
         ("Sources taken over", str(run.sources_taken_over)),
         ("Recall probe lines taken over", str(run.recall_lines_taken_over)),
         ("Recall probe lines invalid", str(run.recall_lines_invalid)),
@@ -69,8 +69,6 @@ def render(
         ("Sorted out: technical role above entry level", str(run.level_excluded)),
         ("Sorted out: location", str(run.location_excluded)),
         ("Waiting for posting text (forward deployed)", str(run.waiting_for_text)),
-        ("In progress (kept)", str(run.in_progress_entries)),
-        ("Left out: applied or closed", str(run.postings_dealt_with)),
         ("Open copies merged", str(run.copies_merged)),
         ("Dismissed copies left out: same link", str(run.copies_dismissed_by_link)),
         (
@@ -85,10 +83,6 @@ def render(
         ("Must-have conflicts", str(run.must_have_conflicts)),
         ("Must-have without posting text", str(run.must_have_without_text)),
         ("Validation: kept postings with conflict (must be 0)", str(run.validation_kept_conflict)),
-        (
-            "Validation: dismissals taken over",
-            f"{run.validation_dismissed_conflict} of {run.validation_dismissed_checked}",
-        ),
     ]
     if run.verdict_lines_invalid:
         rows.append(("Verdict lines invalid", str(run.verdict_lines_invalid)))
