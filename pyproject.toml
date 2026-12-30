@@ -5,15 +5,20 @@ description = "AI-assisted job search: retrieval, coarse qualification and trans
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.115",
     "google-api-python-client>=2.150",
     "google-auth>=2.35",
+    "jinja2>=3.1",
     "pydantic>=2.9",
     "pypdf>=5.0",
+    "python-multipart>=0.0.12",
     "sqlalchemy>=2.0",
+    "uvicorn>=0.32",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.4",
     "mypy>=1.11",
     "pre-commit>=4.0",
     "pytest>=8.3",

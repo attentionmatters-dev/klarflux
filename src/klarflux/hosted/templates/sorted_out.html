@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Aussortiert · klarflux{% endblock %}
+{% block main %}
+<h1>Aussortiert</h1>
+<p>Nichts wird gelöscht. Jede aussortierte Stelle steht hier mit ihrem Grund.</p>
+{% for s in rows %}
+<article class="card">
+<h2>{{ s.title }}</h2>
+<p class="meta">{{ s.employer }}{% if s.location %} · {{ s.location }}{% endif %} · <a href="{{ s.url }}" rel="noopener noreferrer" target="_blank">Anzeige öffnen</a></p>
+<p><strong>Grund:</strong> {{ s.reason }}</p>
+</article>
+{% endfor %}
+{% endblock %}
