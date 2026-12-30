@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Text der Anzeige · klarflux{% endblock %}
+{% block main %}
+<h1>Text der Anzeige einfügen</h1>
+<article class="card">
+<h2>{{ entry.title }}</h2>
+<p class="meta">{{ entry.employer }}{% if entry.location %} · {{ entry.location }}{% endif %} · <a href="{{ entry.url }}" rel="noopener noreferrer" target="_blank">Anzeige öffnen</a></p>
+<p>Zu dieser Stelle kennt klarflux nur den Titel. Öffne die Anzeige, kopiere ihren Text und füge ihn hier ein. Er wird für die Bewerbung gebraucht.</p>
+<form method="post" action="/postings/text">
+<input type="hidden" name="posting_key" value="{{ entry.posting_key }}">
+<label>Text der Anzeige
+<textarea name="posting_text" rows="12" required maxlength="40000"></textarea></label>
+<div class="actions">
+<a class="button" href="/">Zurück</a>
+<button class="primary">Speichern und bewerben</button>
+</div>
+</form>
+</article>
+{% endblock %}

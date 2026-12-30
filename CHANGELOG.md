@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Hosted app: a posting found with its title only asks for the text of the posting before *apply*; the pasted text is kept with the user's records (`klarflux.hosted.records`).
 - Hosted app: a decision can be changed. Dismissed postings have their own page with *ask after all* and *apply after all*, a kept posting can be dismissed after all, and a posting sorted out wrongly can be brought back to read first.
 - Hosted app: first pages (`klarflux.hosted.web`): one list of open postings with the three decisions dismiss, ask a question and apply, the applications with their state, the postings sorted out and the last runs. Only invited addresses get in and see their own records. Not deployed; a demo with an invented user runs locally (`uv run uvicorn --factory klarflux.hosted.demo:demo_app`).
 - Hosted app (spec approved by the owner, 2026-12-30): first building block, the storage of every user's records in a database (`klarflux.hosted.database`). Not deployed; the sheet stays the working storage.

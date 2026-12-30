@@ -1,6 +1,7 @@
 """Storage of the hosted application: every user's records in one database.
 
-Each user works on an :class:`~klarflux.storage.InMemoryStorage` that is loaded
+Each user works on a :class:`~klarflux.hosted.records.HostedStorage`, the
+in-memory storage of the run with the lists of the application, that is loaded
 from the database and saved back as a whole, so the rules of the storage
 interface (P6) exist only once. A record is one row: user, kind (the name of the
 list in the storage), position and the record as JSON. Every query names the
@@ -35,7 +36,8 @@ from sqlalchemy import (
     update,
 )
 
-from klarflux.storage import InMemoryStorage, StorageError
+from klarflux.hosted.records import HostedStorage
+from klarflux.storage import StorageError
 
 metadata = MetaData()
 
@@ -64,11 +66,11 @@ class StaleStorageError(StorageError):
 
 def record_kinds() -> dict[str, type[BaseModel]]:
     """The lists of the storage and the model of their records."""
-    hints = get_type_hints(InMemoryStorage)
-    return {f.name: get_args(hints[f.name])[0] for f in dataclasses.fields(InMemoryStorage)}
+    hints = get_type_hints(HostedStorage)
+    return {f.name: get_args(hints[f.name])[0] for f in dataclasses.fields(HostedStorage)}
 
 
-def _dump(storage: InMemoryStorage) -> dict[str, list[Any]]:
+def _dump(storage: HostedStorage) -> dict[str, list[Any]]:
     return {
         kind: [record.model_dump(mode="json") for record in getattr(storage, kind)]
         for kind in record_kinds()
@@ -124,10 +126,10 @@ class Database:
             connection.execute(delete(records).where(records.c.user_id == user_id))
             connection.execute(delete(users).where(users.c.user_id == user_id))
 
-    def load(self, user_id: int) -> tuple[InMemoryStorage, int]:
+    def load(self, user_id: int) -> tuple[HostedStorage, int]:
         """The user's storage and the version it was loaded at."""
         kinds = record_kinds()
-        storage = InMemoryStorage()
+        storage = HostedStorage()
         with self.engine.connect() as connection:
             version = connection.execute(
                 select(users.c.version).where(users.c.user_id == user_id)
@@ -143,7 +145,7 @@ class Database:
                 getattr(storage, kind).append(kinds[kind].model_validate(payload))
         return storage, int(version)
 
-    def save(self, user_id: int, storage: InMemoryStorage, version: int) -> int:
+    def save(self, user_id: int, storage: HostedStorage, version: int) -> int:
         """Write the lists that changed since ``version``; returns the new version."""
         before = _dump(self.load(user_id)[0])
         changed = {kind: rows for kind, rows in _dump(storage).items() if rows != before[kind]}
@@ -170,7 +172,7 @@ class Database:
         return version + 1
 
     @contextmanager
-    def session(self, user_id: int) -> Iterator[InMemoryStorage]:
+    def session(self, user_id: int) -> Iterator[HostedStorage]:
         """Load the user's storage, hand it over and save it when the block ends well."""
         storage, version = self.load(user_id)
         yield storage

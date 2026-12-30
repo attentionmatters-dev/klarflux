@@ -21,8 +21,9 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from klarflux.hosted import views
 from klarflux.hosted.database import Database, StaleStorageError
+from klarflux.hosted.records import HostedStorage, PastedText
 from klarflux.models import ApplicationStatus, Decision
-from klarflux.storage import InMemoryStorage, StorageError
+from klarflux.storage import StorageError
 
 HERE = Path(__file__).parent
 BACK = {page: page for page in ("/", "/applications", "/dismissed", "/sorted-out")}
@@ -64,7 +65,7 @@ def _same_origin(request: Request) -> bool:
     return origin is not None and urlsplit(origin).netloc == request.headers.get("host")
 
 
-def _change(config: Config, user: int, change: Callable[[InMemoryStorage], None]) -> None:
+def _change(config: Config, user: int, change: Callable[[HostedStorage], None]) -> None:
     """Apply a change to the user's records; once more if someone else saved meanwhile."""
     for attempt in (1, 2):
         try:
@@ -99,7 +100,7 @@ class Site:
         values = {k: v(storage) if callable(v) else v for k, v in context.items()}
         return self.templates.TemplateResponse(request, f"{name}.html", {"page": name, **values})
 
-    def change(self, request: Request, change: Callable[[InMemoryStorage], None]) -> None:
+    def change(self, request: Request, change: Callable[[HostedStorage], None]) -> None:
         _change(self.config, self.user(request), change)
 
 
@@ -147,6 +148,16 @@ def _add_pages(app: FastAPI, site: Site) -> None:
     def sorted_out(request: Request) -> HTMLResponse:
         return site.page(request, "sorted_out", rows=views.sorted_out)
 
+    @app.get("/postings/text", response_class=HTMLResponse)
+    def paste(request: Request, posting_key: str) -> HTMLResponse:
+        def entry(storage: HostedStorage) -> views.Entry:
+            found = [e for e in views.open_postings(storage) if e.posting_key == posting_key]
+            if not found:
+                raise HTTPException(status_code=404)
+            return found[0]
+
+        return site.page(request, "paste", entry=entry)
+
     @app.get("/dismissed", response_class=HTMLResponse)
     def dismissed(request: Request) -> HTMLResponse:
         return site.page(request, "dismissed", rows=views.dismissed)
@@ -167,13 +178,29 @@ def _add_actions(app: FastAPI, site: Site) -> None:
         text: Annotated[str, Form()] = "",
         back: Annotated[str, Form()] = "/",
     ) -> RedirectResponse:
-        def change(storage: InMemoryStorage) -> None:
+        def change(storage: HostedStorage) -> None:
             if posting_key not in views.changeable(storage):
                 raise ValueError("not a posting of this user")
             storage.append_verdicts([views.verdict_for(choice, posting_key, text, today())])
 
         site.change(request, change)
         return RedirectResponse(BACK.get(back, "/"), status_code=303)
+
+    @app.post("/postings/text")
+    def apply_with_text(
+        request: Request,
+        posting_key: Annotated[str, Form()],
+        posting_text: Annotated[str, Form()],
+    ) -> RedirectResponse:
+        def change(storage: HostedStorage) -> None:
+            if posting_key not in {e.posting_key for e in views.open_postings(storage)}:
+                raise ValueError("not an open posting")
+            pasted = PastedText(posting_key=posting_key, text=posting_text, pasted_on=today())
+            storage.append_pasted_texts([pasted])
+            storage.append_verdicts([views.verdict_for(views.APPLY, posting_key, "", today())])
+
+        site.change(request, change)
+        return RedirectResponse("/applications", status_code=303)
 
     @app.post("/applications/event")
     def record_event(
@@ -182,7 +209,7 @@ def _add_actions(app: FastAPI, site: Site) -> None:
         status: Annotated[str, Form()],
         note: Annotated[str, Form()] = "",
     ) -> RedirectResponse:
-        def change(storage: InMemoryStorage) -> None:
+        def change(storage: HostedStorage) -> None:
             if posting_key not in {a.posting_key for a in views.applications(storage)}:
                 raise ValueError("not a kept posting")
             storage.append_application_events([views.event_for(status, posting_key, note, today())])

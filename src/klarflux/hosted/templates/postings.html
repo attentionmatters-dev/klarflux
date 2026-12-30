@@ -24,7 +24,8 @@
 <div class="actions">
 <button name="choice" value="dismiss">Verwerfen</button>
 <button name="choice" value="ask">Frage stellen</button>
-<button name="choice" value="apply" class="primary">Bewerben</button>
+{% if e.title_only %}<a class="button primary" href="/postings/text?posting_key={{ e.posting_key|urlencode }}">Bewerben</a>
+{% else %}<button name="choice" value="apply" class="primary">Bewerben</button>{% endif %}
 </div>
 </form>
 </article>

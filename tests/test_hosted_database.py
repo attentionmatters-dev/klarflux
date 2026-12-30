@@ -3,7 +3,8 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.pool import StaticPool
 
 from klarflux.hosted.database import Database, StaleStorageError, record_kinds, records
-from klarflux.storage import InMemoryStorage, StorageError
+from klarflux.hosted.records import HostedStorage
+from klarflux.storage import StorageError
 from tests.factories import posting, rule, run, source
 
 
@@ -20,7 +21,7 @@ def database() -> Database:
 def test_every_list_of_the_storage_has_a_record_model() -> None:
     kinds = record_kinds()
     assert kinds["postings"].__name__ == "Posting"
-    assert set(kinds) == set(vars(InMemoryStorage()))
+    assert set(kinds) == set(vars(HostedStorage()))
 
 
 def test_records_survive_saving_and_loading(database: Database) -> None:
@@ -52,7 +53,7 @@ def test_a_failed_block_saves_nothing(database: Database) -> None:
     with pytest.raises(RuntimeError), database.session(user) as storage:
         storage.append_postings([posting()])
         raise RuntimeError("stop")
-    assert database.load(user) == (InMemoryStorage(), 0)
+    assert database.load(user) == (HostedStorage(), 0)
 
 
 def test_users_see_only_their_own_records(database: Database) -> None:
