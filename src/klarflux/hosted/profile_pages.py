@@ -1,0 +1,31 @@
+"""The page of the search profile and its forms (spec *Hosted app*, behaviour 3 and 4)."""
+
+from typing import TYPE_CHECKING, Annotated
+
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+
+from klarflux.hosted import profile
+
+if TYPE_CHECKING:
+    from klarflux.hosted.web import Site
+
+
+def add_profile_pages(app: FastAPI, site: "Site") -> None:
+    today = site.config.today
+
+    @app.get("/profile", response_class=HTMLResponse)
+    def search_profile(request: Request) -> HTMLResponse:
+        return site.page(request, "profile", profile=profile.search_profile)
+
+    @app.post("/profile/roles/decision")
+    def decide(
+        request: Request, name: Annotated[str, Form()], decision: Annotated[str, Form()]
+    ) -> RedirectResponse:
+        site.change(request, lambda s: profile.decide(s, name, decision, today()))
+        return RedirectResponse("/profile", status_code=303)
+
+    @app.post("/profile/roles/add")
+    def add(request: Request, name: Annotated[str, Form()]) -> RedirectResponse:
+        site.change(request, lambda s: profile.add(s, name, today()))
+        return RedirectResponse("/profile", status_code=303)

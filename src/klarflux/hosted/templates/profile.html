@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Suchprofil · klarflux{% endblock %}
+{% block main %}
+<h1>Suchprofil</h1>
+{% if profile.proposed %}
+<article class="card">
+<h2>Vorschläge für neue Rollen</h2>
+<p>Diese Rollennamen hat klarflux in deinen Entscheidungen gefunden. Sie gelten erst, wenn du zustimmst.</p>
+{% for n in profile.proposed %}
+<form method="post" action="/profile/roles/decision">
+<input type="hidden" name="name" value="{{ n.name }}">
+<p><strong>{{ n.name }}</strong>{% if n.reason %}<br>{{ n.reason }}{% endif %}</p>
+<div class="actions">
+<button name="decision" value="reject">Ablehnen</button>
+<button name="decision" value="approve" class="primary">Übernehmen</button>
+</div>
+</form>
+{% endfor %}
+</article>
+{% endif %}
+<article class="card">
+<h2>Rollen, nach denen gesucht wird</h2>
+{% if profile.approved %}
+<ul>
+{% for n in profile.approved %}<li>{{ n.name }}</li>{% endfor %}
+</ul>
+{% else %}
+<p>Noch keine Rolle festgelegt.</p>
+{% endif %}
+<form method="post" action="/profile/roles/add">
+<label>Rolle hinzufügen
+<input type="text" name="name" required maxlength="120" autocomplete="off"></label>
+<div class="actions"><button class="primary">Hinzufügen</button></div>
+</form>
+</article>
+<article class="card">
+<h2>Suchbegriffe für Job-Alerts</h2>
+<p>Lege diese Begriffe auf LinkedIn als Job-Alert an. Das Anlegen bleibt bei dir.</p>
+{% if profile.terms %}
+<ul>
+{% for role, place in profile.terms %}<li>{{ role }}{% if place %} · {{ place }}{% endif %}</li>{% endfor %}
+</ul>
+{% else %}
+<p>Sobald eine Rolle festgelegt ist, stehen hier die Begriffe.</p>
+{% endif %}
+</article>
+<article class="card">
+<h2>Deine Grenzen</h2>
+{% if profile.limits %}
+<ul>
+{% for l in profile.limits %}<li>{{ l.statement }}</li>{% endfor %}
+</ul>
+{% else %}
+<p>Noch keine Grenzen festgelegt.</p>
+{% endif %}
+</article>
+{% endblock %}

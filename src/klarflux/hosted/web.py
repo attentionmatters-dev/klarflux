@@ -22,6 +22,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 from klarflux.ai import ModelError
 from klarflux.hosted import employer_check, views
 from klarflux.hosted.database import Database, StaleStorageError
+from klarflux.hosted.profile_pages import add_profile_pages
 from klarflux.hosted.records import HostedStorage, PastedText, Reputation, employer_key
 from klarflux.hosted.source_pages import add_source_pages
 from klarflux.models import ApplicationStatus, Decision
@@ -269,4 +270,5 @@ def create_app(config: Config) -> FastAPI:
     _add_actions(app, site)
     _add_employer_check(app, site)
     add_source_pages(app, site)
+    add_profile_pages(app, site)
     return app
