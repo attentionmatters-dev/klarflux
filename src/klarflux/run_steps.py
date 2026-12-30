@@ -319,7 +319,8 @@ def _verdicts(s: VerdictStep) -> Report:
 def _work_model(s: WorkModelStep) -> Report:
     return Report(
         fields={"work_models_assessed": s.assessed},
-        log={"assessed": s.assessed, "notices": len(s.notices)},
+        # Follows the decisions to apply, so the count stays in the sheet.
+        log={"notices": len(s.notices)},
         notices=s.notices,
         errors=s.errors,
         cost_eur=s.cost_eur,
@@ -336,8 +337,6 @@ def _role_names(s: RoleNameStep) -> Report:
         log={
             "taken_over": s.taken_over,
             "invalid": s.invalid,
-            "judged": s.judged,
-            "proposed": s.proposed,
             "suggestions": s.suggestions,
             "notices": len(s.notices),
         },
@@ -396,23 +395,12 @@ def _drive_times(s: DriveTimeStep) -> Report:
 
 
 def _title_shadow(s: ShadowStep) -> Report:
-    t = s.tally
+    # The tally counts decisions; it follows from the tabs `title_shadow` and `verdicts`.
     return Report(
-        log={
-            "judged": s.judged,
-            "kept": t.kept,
-            "lost": t.lost,
-            "dismissed": t.dismissed,
-            "saved": t.saved,
-            "notices": len(s.notices),
-        },
+        log={"judged": s.judged, "notices": len(s.notices)},
         notices=s.notices,
         errors=s.errors,
         cost_eur=s.cost_eur,
-        summary={
-            "Shadow test on titles: kept postings lost": f"{t.lost} of {t.kept}",
-            "Shadow test on titles: dismissals saved": f"{t.saved} of {t.dismissed}",
-        },
     )
 
 

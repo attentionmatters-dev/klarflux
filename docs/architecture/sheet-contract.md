@@ -379,7 +379,7 @@ Postings whose latest verdict has the decision `apply` or `apply_with_question` 
 | Column | Required | Meaning |
 | --- | --- | --- |
 | `role_name` | yes | An approved role name |
-| `location` | yes | A location from the repository variable `KLARFLUX_ALERT_LOCATIONS`, separated by `;` |
+| `location` | yes | A location from the GitHub secret `KLARFLUX_ALERT_LOCATIONS`, separated by `;` |
 
 Every run replaces all rows below the header: every approved role name at every location. The candidate creates job alerts himself; Klarflux creates nothing externally (P1, ADR-0008).
 

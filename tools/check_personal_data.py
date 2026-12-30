@@ -29,6 +29,8 @@ ENV_VAR = "KLARFLUX_DENYLIST"
 REQUIRE_VAR = "KLARFLUX_REQUIRE_DENYLIST"
 LOCAL_FILE = Path(".denylist")
 SKIPPED_FILES = {"uv.lock"}
+GAP = r"[\s#>*_.-]+"
+"""Between the words of a term: spaces, a line break with comment signs, or signs in file names."""
 
 
 def load_terms() -> list[str]:
@@ -41,13 +43,22 @@ def load_terms() -> list[str]:
 
 
 def build_pattern(terms: Iterable[str]) -> re.Pattern[str]:
-    alternatives = "|".join(re.escape(term) for term in sorted(terms, key=len, reverse=True))
-    return re.compile(rf"(?<!\w)(?:{alternatives})(?!\w)", re.IGNORECASE)
+    """Terms as whole words, also in file names (``CV_Name_2026``) and over a line break."""
+    alternatives = "|".join(_whole(term) for term in sorted(terms, key=len, reverse=True))
+    return re.compile(alternatives, re.IGNORECASE)
+
+
+def _whole(term: str) -> str:
+    """No letter may touch a letter of the term, and no digit a digit."""
+    first, last = (r"\d" if char.isdigit() else r"[^\W\d_]" for char in (term[0], term[-1]))
+    words = GAP.join(re.escape(word) for word in term.split())
+    return f"(?<!{first}){words}(?!{last})"
 
 
 def find_matches(text: str, pattern: re.Pattern[str]) -> list[int]:
-    """Return 1-based line numbers that contain a denylisted term."""
-    return [number for number, line in enumerate(text.splitlines(), 1) if pattern.search(line)]
+    """Return 1-based line numbers where a denylisted term starts."""
+    text = "\n".join(text.splitlines())
+    return sorted({text.count("\n", 0, m.start()) + 1 for m in pattern.finditer(text)})
 
 
 def tracked_files() -> list[str]:
@@ -57,7 +68,10 @@ def tracked_files() -> list[str]:
 
 
 def read_text(path: Path) -> str:
-    """The content as text: UTF-16 with a byte order mark, UTF-8, else one character per byte."""
+    """The content as text: UTF-16 with a byte order mark, UTF-8, else both readings of the bytes.
+
+    A binary file may hold UTF-8 texts, for example the author of a PDF.
+    """
     data = path.read_bytes()
     encodings = ["utf-16"] if data.startswith((b"\xff\xfe", b"\xfe\xff")) else []
     for encoding in [*encodings, "utf-8"]:
@@ -65,7 +79,7 @@ def read_text(path: Path) -> str:
             return data.decode(encoding)
         except UnicodeDecodeError:
             continue
-    return data.decode("latin-1")
+    return data.decode("latin-1") + "\n" + data.decode("utf-8", errors="replace")
 
 
 def main(argv: list[str]) -> int:

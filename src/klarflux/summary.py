@@ -61,7 +61,6 @@ def render(
         ("Pages skipped early", str(run.pages_skipped)),
         ("Job board postings", str(run.board_postings)),
         ("Job board postings skipped early", str(run.board_postings_skipped)),
-        ("Work models assessed", str(run.work_models_assessed)),
         ("Shortlist entries", str(run.shortlist_entries)),
         ("Title triage (no posting text)", str(run.title_triage)),
         ("Sorted out: role fit does not fit", str(run.role_fit_excluded)),

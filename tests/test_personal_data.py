@@ -21,6 +21,20 @@ def test_matches_multiple_terms() -> None:
     assert find_matches("Acme\nnothing\nJane", pattern) == [1, 3]
 
 
+@pytest.mark.parametrize(
+    ("text", "lines"),
+    [
+        ("CV_Jane_Example_2026.pdf", [1]),
+        ("CV_Example_2026.pdf", []),
+        ("first\nby Jane\n# Example", [2]),
+        ("call 0123-456 now", [1]),
+        ("number 90123-4567", []),
+    ],
+)
+def test_finds_terms_in_file_names_and_across_lines(text: str, lines: list[int]) -> None:
+    assert find_matches(text, build_pattern(["Jane Example", "0123 456"])) == lines
+
+
 def run_in(repository: Path, monkeypatch: pytest.MonkeyPatch, **files: bytes) -> int:
     monkeypatch.chdir(repository)
     monkeypatch.setenv("KLARFLUX_DENYLIST", "Jane Example\nBäispiel")
@@ -39,7 +53,9 @@ def run_in(repository: Path, monkeypatch: pytest.MonkeyPatch, **files: bytes) ->
         ("latin.txt", "Frau Bäispiel".encode("latin-1")),
         ("wide.txt", "Jane Example".encode("utf-16")),
         ("binary.bin", b"\xff\x00\x81 Jane Example \x00"),
+        ("author.pdf", b"\xff\x00 " + "Frau Bäispiel".encode()),
         ("Jane Example.txt", b"nothing"),
+        ("CV_Jane_Example_1.txt", b"nothing"),
     ],
 )
 def test_every_tracked_file_is_checked(
