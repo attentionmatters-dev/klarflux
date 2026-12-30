@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Run log and run summary on GitHub no longer hold counts that follow from the candidate's decisions (shadow test, role names, work models); the locations for alerts and job boards can be stored as secrets.
+- The personal data scan also finds terms next to an underscore or digit, across a line break and, with umlauts, in binary files.
+
 ### Changed
 
 - Outcome figures (owner, 2026-12-29): the project page shows the share of successful runs and precision, now the share of decided shortlist postings the candidate decides to apply to, over the last 20 shortlists and in whole percent. Days to application, recall and the share without text stay internal and are rounded to whole days and whole percent. Run log and run summary on GitHub hold technical counts only; the other counts are in the tab `runs`.

@@ -5,7 +5,7 @@ src/klarflux/career_sitemap.py 465  # split with its next larger change
 src/klarflux/models.py 990  # split with its next larger change
 src/klarflux/role_fit.py 464  # split with its next larger change
 src/klarflux/role_names.py 400  # split with its next larger change
-src/klarflux/run_steps.py 547  # split with its next larger change
+src/klarflux/run_steps.py 535  # split with its next larger change
 src/klarflux/sheets.py 627  # split with its next larger change
 src/klarflux/storage.py 629  # split with its next larger change
 tests/test_alert_texts.py 406  # split with its next larger change

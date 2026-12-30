@@ -204,19 +204,12 @@ def test_a_title_is_stored_once() -> None:
         store.append_title_shadows([shadow(1, False)])
 
 
-def test_the_step_runs_last_and_reports_counts_only() -> None:
+def test_the_step_runs_last_and_reports_no_number_of_decisions() -> None:
     entry = STEPS[-1]
     assert (entry.name, entry.phase) == ("title_shadow", Phase.SHADOW)
     report = entry.report(ShadowStep(judged=3, tally=Tally(4, 1, 9, 5)))
-    assert report.log == {
-        "judged": 3,
-        "kept": 4,
-        "lost": 1,
-        "dismissed": 9,
-        "saved": 5,
-        "notices": 0,
-    }
-    assert set(report.summary.values()) == {"1 of 4", "5 of 9"}
+    assert report.log == {"judged": 3, "notices": 0}
+    assert not report.summary
 
 
 def test_every_phase_reaches_the_ci_log_once() -> None:
