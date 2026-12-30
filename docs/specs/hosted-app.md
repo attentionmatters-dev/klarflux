@@ -1,7 +1,7 @@
 # Spec: Hosted app, version 1 (find and decide)
 
 - **Purpose:** Spec for the first version of Klarflux as a hosted web application for several users.
-- **Status:** Draft, waiting for the owner's approval
+- **Status:** Approved (2026-12-30, PR #380)
 - **Date:** 2026-12-30
 - **Stage:** Finding postings, delivered through a web application instead of sheet and chat
 

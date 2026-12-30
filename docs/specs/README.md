@@ -23,4 +23,4 @@ Each spec states goal, behaviour, metrics and acceptance criteria. A spec is app
 | [Approaching companies](approaching-companies.md) | Approved 2026-12-17, kept privately |
 | [Finding postings](finding-postings.md) | Approved |
 | [Application documents](application-documents.md) | Approved |
-| [Hosted app, version 1](hosted-app.md) | Draft, waiting for the owner's approval |
+| [Hosted app, version 1](hosted-app.md) | Approved 2026-12-30, in progress |
