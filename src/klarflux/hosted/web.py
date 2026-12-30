@@ -25,6 +25,7 @@ from klarflux.models import ApplicationStatus, Decision
 from klarflux.storage import InMemoryStorage, StorageError
 
 HERE = Path(__file__).parent
+BACK = ("/", "/applications", "/dismissed", "/sorted-out")
 AUTH_HEADER = "X-Auth-Request-Email"
 CONTENT_SECURITY_POLICY = "default-src 'self'; frame-ancestors 'none'; form-action 'self'"
 
@@ -146,6 +147,10 @@ def _add_pages(app: FastAPI, site: Site) -> None:
     def sorted_out(request: Request) -> HTMLResponse:
         return site.page(request, "sorted_out", rows=views.sorted_out)
 
+    @app.get("/dismissed", response_class=HTMLResponse)
+    def dismissed(request: Request) -> HTMLResponse:
+        return site.page(request, "dismissed", rows=views.dismissed)
+
     @app.get("/runs", response_class=HTMLResponse)
     def runs(request: Request) -> HTMLResponse:
         return site.page(request, "runs", rows=views.latest_runs)
@@ -160,14 +165,15 @@ def _add_actions(app: FastAPI, site: Site) -> None:
         posting_key: Annotated[str, Form()],
         choice: Annotated[str, Form()],
         text: Annotated[str, Form()] = "",
+        back: Annotated[str, Form()] = "/",
     ) -> RedirectResponse:
         def change(storage: InMemoryStorage) -> None:
-            if posting_key not in {e.posting_key for e in views.open_postings(storage)}:
-                raise ValueError("not an open posting")
+            if posting_key not in views.changeable(storage):
+                raise ValueError("not a posting of this user")
             storage.append_verdicts([views.verdict_for(choice, posting_key, text, today())])
 
         site.change(request, change)
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse(back if back in BACK else "/", status_code=303)
 
     @app.post("/applications/event")
     def record_event(

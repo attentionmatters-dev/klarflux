@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Verworfen · klarflux{% endblock %}
+{% block main %}
+<h1>Verworfen</h1>
+<p>Was du verworfen hast, bleibt hier stehen, damit du eine Entscheidung ändern kannst.</p>
+{% for d in rows %}
+<article class="card">
+<h2>{{ d.title }}</h2>
+<p class="meta">{{ d.employer }} · <a href="{{ d.url }}" rel="noopener noreferrer" target="_blank">Anzeige öffnen</a></p>
+<p><strong>Verworfen am {{ d.given_on.strftime("%d.%m.") }}</strong>{% if d.reason %}: {{ d.reason }}{% endif %}</p>
+<form method="post" action="/postings/decision">
+<input type="hidden" name="posting_key" value="{{ d.posting_key }}">
+<input type="hidden" name="back" value="/dismissed">
+<div class="actions">
+<button name="choice" value="ask">Doch eine Frage stellen</button>
+<button name="choice" value="apply">Doch bewerben</button>
+</div>
+</form>
+</article>
+{% endfor %}
+{% endblock %}

@@ -21,6 +21,11 @@
 <input type="text" name="note" autocomplete="off"></label>
 <div class="actions"><button class="primary">Speichern</button></div>
 </form>
+<form method="post" action="/postings/decision">
+<input type="hidden" name="posting_key" value="{{ a.posting_key }}">
+<input type="hidden" name="back" value="/applications">
+<div class="actions"><button name="choice" value="dismiss">Doch verwerfen</button></div>
+</form>
 </article>
 {% endfor %}
 {% endblock %}

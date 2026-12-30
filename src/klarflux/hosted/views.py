@@ -17,8 +17,9 @@ from klarflux.models import (
 )
 from klarflux.storage import InMemoryStorage
 
-DISMISS, ASK, APPLY = "dismiss", "ask", "apply"
-CHOICES = (DISMISS, ASK, APPLY)
+DISMISS, ASK, APPLY, READ = "dismiss", "ask", "apply", "read"
+CHOICES = (DISMISS, ASK, APPLY, READ)
+DECISIONS = {ASK: Decision.ASK_FIRST, APPLY: Decision.APPLY, READ: Decision.READ_FIRST}
 
 
 @dataclass(frozen=True)
@@ -115,9 +116,44 @@ def applications(storage: InMemoryStorage) -> list[Application]:
     return sorted(rows, key=lambda a: a.since, reverse=True)
 
 
+@dataclass(frozen=True)
+class Dismissed:
+    """A posting the user dismissed, so that the decision can be changed (behaviour 9)."""
+
+    posting_key: str
+    title: str
+    employer: str
+    url: str
+    given_on: date
+    reason: str | None
+
+
+def dismissed(storage: InMemoryStorage, limit: int = 50) -> list[Dismissed]:
+    """The postings dismissed last, the newest first."""
+    counting = VERDICTS.counting(storage.verdicts())
+    rows = [
+        Dismissed(p.posting_key, p.title, p.employer, p.url, v.given_on, v.reason)
+        for p in storage.all_postings()
+        if (v := counting.get(p.posting_key)) is not None and v.verdict is Verdict.DISMISS
+    ]
+    return sorted(rows, key=lambda d: d.given_on, reverse=True)[:limit]
+
+
+def changeable(storage: InMemoryStorage) -> set[str]:
+    """Postings the user may decide on: open, decided before, or sorted out."""
+    return (
+        {e.posting_key for e in open_postings(storage)}
+        | set(VERDICTS.counting(storage.verdicts()))
+        | {i.posting_key for i in storage.sorted_out}
+    )
+
+
 def sorted_out(storage: InMemoryStorage) -> list[SortedOutItem]:
-    """Postings the system sorted out, the newest first (behaviour 12)."""
-    return sorted(storage.sorted_out, key=lambda i: i.found_on, reverse=True)
+    """Postings the system sorted out and the user has not decided on, the newest first
+    (behaviour 12)."""
+    decided = set(VERDICTS.counting(storage.verdicts()))
+    rows = [i for i in storage.sorted_out if i.posting_key not in decided]
+    return sorted(rows, key=lambda i: i.found_on, reverse=True)
 
 
 def latest_runs(storage: InMemoryStorage, limit: int = 10) -> list[Run]:
@@ -129,14 +165,13 @@ def verdict_for(choice: str, posting_key: str, text: str | None, today: date) ->
     """The verdict one of the three choices of the list stands for (behaviour 9)."""
     if choice not in CHOICES:
         raise ValueError("unknown choice")
-    decision = {ASK: Decision.ASK_FIRST, APPLY: Decision.APPLY}.get(choice)
     return PostingVerdict(
         posting_key=posting_key,
         given_on=today,
         verdict=Verdict.DISMISS if choice == DISMISS else Verdict.KEEP,
         reason=(text or "").strip() or None,
         taken_over_on=today,
-        decision=decision,
+        decision=DECISIONS.get(choice),
     )
 
 
