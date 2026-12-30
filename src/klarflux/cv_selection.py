@@ -117,6 +117,7 @@ def check_selection(
     total = len(cv_lines)
 
     used = {i for line in cv_lines for i in line.ids}
+    invented = sorted(used - set(inventory_ids))
     unjudged = sorted(set(inventory_ids) - used - {p.id for p in passed_over})
     return [
         Check(
@@ -130,6 +131,11 @@ def check_selection(
             f"unknown requirements: {', '.join(unknown)}"
             if unknown
             else f"{proofs} of {total} lines prove a must or core requirement",
+        ),
+        Check(
+            "cv-line-source",
+            not invented,
+            f"IDs not in the inventory: {', '.join(invented)}" if invented else "",
         ),
         Check(
             "selection-complete",

@@ -9,6 +9,7 @@ to find it.
 
 from __future__ import annotations
 
+import math
 import re
 
 # Locations that name a country, a region or several places, not a workplace.
@@ -119,3 +120,25 @@ def split_places(location: str) -> list[str]:
         if _name(part) and _name(part) not in AREAS:
             found.setdefault(place_key(part), part.strip())
     return list(found.values()) if len(found) > 1 else [plain]
+
+
+# Distance
+
+FASTEST_KM_PER_MINUTE = 130 / 60
+"""130 km/h: no drive is faster than the straight line at this speed."""
+EARTH_RADIUS_KM = 6371.0
+
+
+def km(first: tuple[float, float], second: tuple[float, float]) -> float:
+    """Straight-line distance in km between two (latitude, longitude) points."""
+    lat1, lon1, lat2, lon2 = map(math.radians, (*first, *second))
+    a = (
+        math.sin((lat2 - lat1) / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    )
+    return 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(a))
+
+
+def too_far(home: tuple[float, float], place: tuple[float, float], limit: int) -> bool:
+    """True when even the straight line takes longer than ``limit`` minutes by car."""
+    return km(home, place) / FASTEST_KM_PER_MINUTE > limit

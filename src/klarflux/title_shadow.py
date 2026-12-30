@@ -27,7 +27,14 @@ from pydantic import BaseModel
 
 from klarflux import settings
 from klarflux.ai import Model, Prices
-from klarflux.batching import Call, neutralise, parse_answers, posting_blocks, run_batches
+from klarflux.batching import (
+    Call,
+    neutralise,
+    parse_answers,
+    posting_blocks,
+    run_batches,
+)
+from klarflux.budget import answer_limit
 from klarflux.google_drive import Document
 from klarflux.models import Posting, PostingVerdict, TitleShadow, Verdict
 from klarflux.role_fit import Step as ProfileStep
@@ -39,8 +46,7 @@ from klarflux.title_triage import is_triage_dismissal, triage_note
 PROMPT_VERSION = 1
 """Only answers of the current version count: a changed prompt starts the test again."""
 BATCH_SIZE = 20
-MAX_TOKENS = BATCH_SIZE * 1000
-"""Room for the model's thinking, as in role fit; only the tokens written are paid."""
+MAX_TOKENS = answer_limit(BATCH_SIZE, 100)
 MAX_EXAMPLES = 60
 """Past decisions per kind (kept, dismissed) in the prompt, newest first."""
 

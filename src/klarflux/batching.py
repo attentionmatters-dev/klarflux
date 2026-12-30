@@ -22,7 +22,7 @@ from pydantic import ValidationError
 
 from klarflux.ai import Completion, Model, ModelError, Prices
 from klarflux.answer_array import answer_items
-from klarflux.budget import BUDGET
+from klarflux.budget import BUDGET, MAX_FAILED_CALLS
 from klarflux.invalid_batch import log_invalid_batch
 from klarflux.models import Posting, Source
 from klarflux.storage import Storage
@@ -249,10 +249,9 @@ def run_batches[Entry: Numbered](
     The model is created at the first batch, so a run without a batch needs
     none; an error creating it is raised to the step. Before every batch the
     cost cap and the run's share of the monthly budget (#23) are checked, so
-    no posting text is read once either is reached. Failed
-    calls are counted by kind; every batch with postings missing from the
-    answer is counted once as ``<step>-invalid-<kind>``. ``max_postings`` limits
-    the postings sent to the model; those without text do not count (#381).
+    no posting text is read once either is reached. Failed calls are counted by
+    kind and stop the run's AI steps (``MAX_FAILED_CALLS``); a batch with answers
+    missing counts as ``<step>-invalid-<kind>``. ``max_postings`` ignores postings without text.
     """
     loop = Loop()
     done = 0
@@ -266,7 +265,7 @@ def run_batches[Entry: Numbered](
     skipping = skip if without_text else None
     pending = batches(postings, text_for, max_count, MAX_BATCH_TEXT, skipping, max_postings)
     model: Model | None = None
-    while done < len(postings):
+    while done < len(postings) and BUDGET.failed_in_a_row < MAX_FAILED_CALLS:
         if loop.cost_eur >= max_cost_eur or BUDGET.used_up():
             loop.stopped_by_cap = True
             break
@@ -284,6 +283,7 @@ def run_batches[Entry: Numbered](
         except ModelError as error:
             loop.failed_calls += 1
             loop.failures[error.kind(call.step)] += 1
+            BUDGET.failed_in_a_row += 1
             continue
         loop.calls += 1
         cost = prices.cost(completion)

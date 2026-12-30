@@ -19,6 +19,7 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, ValidationError
 
+from klarflux.inbox_records import EVENTS, ROLE_NAMES, VERDICTS
 from klarflux.models import (
     Alert,
     AlertFinding,
@@ -56,16 +57,14 @@ from klarflux.storage import (
     check_new_alert_findings,
     check_new_alert_lookups,
     check_new_alerts,
-    check_new_application_events,
     check_new_must_have_checks,
     check_new_recall_probes,
     check_new_role_fits,
     check_new_role_name_matches,
-    check_new_role_names,
     check_new_sources,
     check_new_title_shadows,
-    check_new_verdicts,
     check_new_work_models,
+    check_not_repeated,
 )
 
 SPREADSHEETS = "https://www.googleapis.com/auth/spreadsheets"
@@ -300,7 +299,7 @@ class SheetsStorage:
         return self._records("sources", Source)
 
     def source_ids(self) -> set[str]:
-        return {s.source_id for s in self.all_sources()}
+        return self._column("sources", "source_id")  # also of rows with a typo (#383)
 
     def append_sources(self, sources: Sequence[Source]) -> None:
         check_new_sources(self.source_ids(), sources)
@@ -311,10 +310,11 @@ class SheetsStorage:
         return [r for r in self._records("rules", Rule) if r.status is RuleStatus.ACTIVE]
 
     def known_posting_keys(self) -> set[str]:
-        rows = self.api.read("postings")
-        if not rows:
-            return set()
-        index = rows[0].index("posting_key")
+        return self._column("postings", "posting_key")
+
+    def _column(self, tab: str, name: str) -> set[str]:
+        rows = self.api.read(tab)
+        index = rows[0].index(name) if rows else 0
         return {row[index] for row in rows[1:] if len(row) > index and row[index]}
 
     def append_postings(self, postings: Sequence[Posting]) -> None:
@@ -375,7 +375,7 @@ class SheetsStorage:
         return self._records("verdicts", PostingVerdict)
 
     def append_verdicts(self, verdicts: Sequence[PostingVerdict]) -> None:
-        check_new_verdicts(self.verdicts(), verdicts)
+        check_not_repeated(VERDICTS, self.verdicts(), verdicts)
         if verdicts:
             self.api.append("verdicts", [to_row(v) for v in verdicts])
 
@@ -383,7 +383,7 @@ class SheetsStorage:
         return self._records("role_names", RoleName)
 
     def append_role_names(self, entries: Sequence[RoleName]) -> None:
-        check_new_role_names(self.role_names(), entries)
+        check_not_repeated(ROLE_NAMES, self.role_names(), entries)
         if entries:
             self.api.append("role_names", [to_row(e) for e in entries])
 
@@ -474,7 +474,7 @@ class SheetsStorage:
         return self._records("application_events", ApplicationEvent)
 
     def append_application_events(self, events: Sequence[ApplicationEvent]) -> None:
-        check_new_application_events(self.application_events(), events)
+        check_not_repeated(EVENTS, self.application_events(), events)
         if events:
             self.api.append("application_events", [to_row(e) for e in events])
 

@@ -13,6 +13,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
 
+from klarflux.inbox_records import EVENTS, ROLE_NAMES, VERDICTS, Kind
 from klarflux.models import (
     LOOK_UP_AGAIN_BEFORE,
     Alert,
@@ -46,7 +47,6 @@ from klarflux.models import (
     TitleShadow,
     TriageItem,
     WorkModelAssessment,
-    latest_verdicts,
 )
 
 
@@ -391,14 +391,14 @@ class InMemoryStorage:
         return list(self.stored_verdicts)
 
     def append_verdicts(self, verdicts: Sequence[PostingVerdict]) -> None:
-        check_new_verdicts(self.stored_verdicts, verdicts)
+        check_not_repeated(VERDICTS, self.stored_verdicts, verdicts)
         self.stored_verdicts.extend(verdicts)
 
     def role_names(self) -> list[RoleName]:
         return list(self.stored_role_names)
 
     def append_role_names(self, entries: Sequence[RoleName]) -> None:
-        check_new_role_names(self.stored_role_names, entries)
+        check_not_repeated(ROLE_NAMES, self.stored_role_names, entries)
         self.stored_role_names.extend(entries)
 
     def role_name_matches(self) -> list[RoleNameMatch]:
@@ -458,7 +458,7 @@ class InMemoryStorage:
         return list(self.events)
 
     def append_application_events(self, events: Sequence[ApplicationEvent]) -> None:
-        check_new_application_events(self.events, events)
+        check_not_repeated(EVENTS, self.events, events)
         self.events.extend(events)
 
     def replace_verdict_rejects(self, lines: Sequence[RejectedVerdictLine]) -> None:
@@ -508,34 +508,10 @@ def check_new_work_models(
         raise StorageError("posting already assessed")
 
 
-def check_new_verdicts(stored: Sequence[PostingVerdict], new: Sequence[PostingVerdict]) -> None:
-    """Reject a write that would store the same verdict twice.
-
-    A verdict may come again only when another one of the same day counts in
-    between: the candidate changed it and changed it back.
-    """
-    seen = {v.identity() for v in stored}
-    counting = latest_verdicts(stored)
-    for v in new:
-        current = counting.get(v.posting_key)
-        if v.identity() in seen and (
-            current is None or current.identity() == v.identity() or current.given_on != v.given_on
-        ):
-            raise StorageError("verdict already stored")
-        seen.add(v.identity())
-        if current is None or v.given_on >= current.given_on:
-            counting[v.posting_key] = v
-
-
-def check_new_application_events(
-    stored: Sequence[ApplicationEvent], new: Sequence[ApplicationEvent]
-) -> None:
-    """Reject a write that would store the same application event twice."""
-    identities = [e.identity() for e in new]
-    if len(set(identities)) != len(identities):
-        raise StorageError("duplicate application events in one write")
-    if {e.identity() for e in stored}.intersection(identities):
-        raise StorageError("application event already stored")
+def check_not_repeated[R](kind: Kind[R], stored: Sequence[R], new: Sequence[R]) -> None:
+    """Reject a write that would store the same entry twice (``klarflux.inbox_records``)."""
+    if kind.repeated(stored, new):
+        raise StorageError(f"{kind.label} already stored")
 
 
 def check_new_sources(known: set[str], new: Sequence[Source]) -> None:
@@ -545,15 +521,6 @@ def check_new_sources(known: set[str], new: Sequence[Source]) -> None:
         raise StorageError("duplicate source identifiers in one write")
     if known.intersection(ids):
         raise StorageError("source already in the register")
-
-
-def check_new_role_names(stored: Sequence[RoleName], new: Sequence[RoleName]) -> None:
-    """Reject a write that would store the same role name entry twice."""
-    identities = [e.identity() for e in new]
-    if len(set(identities)) != len(identities):
-        raise StorageError("duplicate role name entries in one write")
-    if {e.identity() for e in stored}.intersection(identities):
-        raise StorageError("role name entry already stored")
 
 
 def check_new_role_name_matches(

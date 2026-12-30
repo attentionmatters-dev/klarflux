@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Runs no longer lose work after a disturbance, and checks notice more (#383):
+  - A posting not read because of the run's time limit is due again in the next run instead of counting as without text. The work model waits up to three days for a text that could not be read.
+  - After three failed model calls in a row, the run makes no further call and stores what it has, so a hanging service no longer gets the run killed. The map service shares the time limit of the run and is left alone after three failures.
+  - If the role fit of a found alert text fails, it is repeated in the next run.
+  - Every AI step leaves room for the model's thinking, so answers are not cut off.
+  - The precision counts only decisions made after the posting was judged from its text.
+  - A role name or an application status the candidate returns to on the same day counts.
+  - A typo in a row of the tab `sources` no longer adds the source again as active.
+  - Measures of a recall probe that could not be written are written by the next run with inbox lines.
+  - The health check for role fit is no longer silenced by old alert postings.
+  - The CV check fails for inventory IDs that do not exist (`cv-line-source`).
 - Fitting postings are no longer lost or judged wrongly (#381):
   - A posting with several offices is sorted out only if every office is too far; until now the first one decided. The drive time is looked up per office.
   - A posting whose text says remote is no longer sorted out because of the place in its listing.

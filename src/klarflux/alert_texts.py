@@ -271,10 +271,10 @@ def _judge(
         step.errors["role-fit-unwritable"] += 1
         return
 
-    def still_open(posting: Posting) -> bool:
+    def still_open(posting: Posting) -> bool:  # without a role fit, a failed call, both wait
         fit = next((r for r in rechecked.results if r.posting_key == posting.posting_key), None)
         given = verdicts.get(posting.posting_key)
-        return fit is None or is_open(fit, given.verdict if given else None)
+        return fit is not None and is_open(fit, given.verdict if given else None)
 
     try:
         outcome = check(
@@ -297,4 +297,4 @@ def _judge(
     except Exception:
         step.errors["must-have-unwritable"] += 1
         return
-    step.judged = len(chosen)
+    step.judged = len(rechecked.results)

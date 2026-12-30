@@ -12,7 +12,6 @@ not known never excludes (P9). Logs carry counts only (P8).
 
 from __future__ import annotations
 
-import math
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -20,18 +19,15 @@ from datetime import date, timedelta
 
 from klarflux import settings
 from klarflux.exclusions import workplaces
-from klarflux.fetching import FetchError
+from klarflux.fetching import FetchError, TimeLimitReached
 from klarflux.models import DriveTime, LookupResult, NoGo, NoGoType
-from klarflux.places import place_key, split_places
+from klarflux.places import place_key, split_places, too_far
 from klarflux.route_service import InvalidAnswer, RouteService, ServiceRefused, service_from_env
 from klarflux.rules import contains
 from klarflux.storage import Storage
 
 RETRY_NOT_FOUND_DAYS = 30
-FASTEST_KM_PER_MINUTE = 130 / 60
-"""130 km/h: no drive is faster than the straight line at this speed."""
-EARTH_RADIUS_KM = 6371.0
-
+MAX_FAILED = 3
 NOTICE_NO_KEY = (
     "Drive times not looked up: the presence no-go names a drive time, "
     "but the secret KLARFLUX_ORS_API_KEY is not set."
@@ -39,21 +35,6 @@ NOTICE_NO_KEY = (
 NOTICE_HOME_NOT_FOUND = "Drive times not looked up: the home place was not found."
 NOTICE_STOPPED = "Drive time lookups stopped: the service refused the requests."
 NOTICE_WAITING = "Places are waiting for a drive time lookup; the next run continues."
-
-
-def km(first: tuple[float, float], second: tuple[float, float]) -> float:
-    """Straight-line distance in km between two (latitude, longitude) points."""
-    lat1, lon1, lat2, lon2 = map(math.radians, (*first, *second))
-    a = (
-        math.sin((lat2 - lat1) / 2) ** 2
-        + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
-    )
-    return 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(a))
-
-
-def too_far(home: tuple[float, float], place: tuple[float, float], limit: int) -> bool:
-    """True when even the straight line takes longer than ``limit`` minutes by car."""
-    return km(home, place) / FASTEST_KM_PER_MINUTE > limit
 
 
 @dataclass(frozen=True)
@@ -217,6 +198,27 @@ class _Lookup:
         else:
             self.row(place, there, minutes)
 
+    def all(self, places: Sequence[str], home: tuple[float, float], max_lookups: int) -> None:
+        """Look up the places in order; stops early when the service seems to be down."""
+        failed = 0
+        for number, place in enumerate(places):
+            if number == max_lookups:
+                self.step.waiting = len(places) - number
+                self.step.notices.append(NOTICE_WAITING)
+                break
+            try:
+                self.place(place, home)
+                failed = 0
+            except TimeLimitReached:
+                raise
+            except FetchError as error:
+                self.step.errors[f"drive-time-failed-{error.status or 'network'}"] += 1
+                failed += 1
+                if failed == MAX_FAILED:  # leaves time for the other steps
+                    break
+            except InvalidAnswer:
+                self.step.errors["drive-time-invalid-answer"] += 1
+
 
 def look_up(
     service: RouteService,
@@ -246,22 +248,14 @@ def look_up(
                 step.notices.append(NOTICE_HOME_NOT_FOUND)
                 return step, lookup.new
             lookup.row(limit.home, home, 0)
-        for number, place in enumerate(todo):
-            if number == max_lookups:
-                step.waiting = len(todo) - number
-                step.notices.append(NOTICE_WAITING)
-                break
-            try:
-                lookup.place(place, home)
-            except FetchError as error:
-                step.errors[f"drive-time-failed-{error.status or 'network'}"] += 1
-            except InvalidAnswer:
-                step.errors["drive-time-invalid-answer"] += 1
+        lookup.all(todo, home, max_lookups)
     except ServiceRefused:
         step.errors["drive-time-refused"] += 1
         step.notices.append(NOTICE_STOPPED)
     except InvalidAnswer:
         step.errors["drive-time-invalid-answer"] += 1
+    except TimeLimitReached:
+        step.notices.append(NOTICE_WAITING)
     except FetchError as error:
         step.errors[f"drive-time-failed-{error.status or 'network'}"] += 1
     return step, lookup.new
