@@ -17,6 +17,20 @@
 <h2>{{ e.title }}</h2>
 <p class="meta">{{ e.employer }}{% if e.location %} · {{ e.location }}{% endif %} · <a href="{{ e.url }}" rel="noopener noreferrer" target="_blank">Anzeige öffnen</a></p>
 {% if e.reason %}<p>{{ e.reason }}</p>{% endif %}
+{% set c = checks.get(employer_key(e.employer)) %}
+{% if c %}
+<div class="check">
+<p><strong>Arbeitgeber-Check vom {{ c.checked_on.strftime("%d.%m.%Y") }}: {{ reputations[c.reputation] }}</strong></p>
+<p>{{ c.summary }}</p>
+{% if c.links %}<p class="meta">{% for l in c.links %}<a href="{{ l }}" rel="noopener noreferrer" target="_blank">Profil {{ loop.index }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+</div>
+{% endif %}
+{% if can_check and (not c or (today - c.checked_on).days > reusable_days) %}
+<form method="post" action="/employers/check">
+<input type="hidden" name="posting_key" value="{{ e.posting_key }}">
+<div class="actions"><button>Arbeitgeber prüfen</button></div>
+</form>
+{% endif %}
 <form method="post" action="/postings/decision">
 <input type="hidden" name="posting_key" value="{{ e.posting_key }}">
 <label>Grund oder Frage (darf leer bleiben)

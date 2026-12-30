@@ -11,6 +11,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
 
 from klarflux.hosted.database import Database
+from klarflux.hosted.records import EmployerCheck, Reputation
 from klarflux.hosted.web import Config, create_app
 from klarflux.models import (
     Posting,
@@ -144,6 +145,23 @@ def _fill(storage: InMemoryStorage, today: date) -> None:
     )
 
 
+class DemoResearcher:
+    """An invented employer check, so that the demo calls no model."""
+
+    def check(self, employer: str, location: str | None, today: date) -> EmployerCheck:
+        return EmployerCheck(
+            employer=employer,
+            checked_on=today,
+            reputation=Reputation.CRITICAL_VOICES,
+            summary=(
+                "Erfundenes Beispiel: auf einer Plattform 3,6 von 5 bei 84 Bewertungen, "
+                "auf einer zweiten keine Daten. Wiederkehrende Kritik an der Führung, "
+                "gelobt werden Kollegen und flexible Arbeitszeiten."
+            ),
+            links=("https://reviews.example.com/profile",),
+        )
+
+
 def demo_app() -> FastAPI:
     engine = create_engine(
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
@@ -152,4 +170,4 @@ def demo_app() -> FastAPI:
     database.create_tables()
     with database.session(database.invite(USER)) as storage:
         _fill(storage, date.today())
-    return create_app(Config(database, dev_user=USER))
+    return create_app(Config(database, dev_user=USER, researcher=DemoResearcher()))

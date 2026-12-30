@@ -19,9 +19,10 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from starlette.middleware.base import RequestResponseEndpoint
 
-from klarflux.hosted import views
+from klarflux.ai import ModelError
+from klarflux.hosted import employer_check, views
 from klarflux.hosted.database import Database, StaleStorageError
-from klarflux.hosted.records import HostedStorage, PastedText
+from klarflux.hosted.records import HostedStorage, PastedText, Reputation, employer_key
 from klarflux.models import ApplicationStatus, Decision
 from klarflux.storage import StorageError
 
@@ -30,6 +31,12 @@ BACK = {page: page for page in ("/", "/applications", "/dismissed", "/sorted-out
 AUTH_HEADER = "X-Auth-Request-Email"
 CONTENT_SECURITY_POLICY = "default-src 'self'; frame-ancestors 'none'; form-action 'self'"
 
+REPUTATION_LABELS = {
+    Reputation.UNREMARKABLE: "Unauffällig",
+    Reputation.CRITICAL_VOICES: "Kritische Stimmen vorhanden",
+    Reputation.PREDOMINANTLY_CRITICAL: "Überwiegend kritisch",
+    Reputation.UNKNOWN: "Unbekannt",
+}
 STATUS_LABELS = {
     ApplicationStatus.QUESTION_SENT: "Frage gesendet",
     ApplicationStatus.ANSWER_RECEIVED: "Antwort erhalten",
@@ -57,6 +64,8 @@ class Config:
     """An address used instead of the header, for running locally without a sign-in."""
     version: str = "dev"
     today: Callable[[], date] = date.today
+    researcher: employer_check.Researcher | None = None
+    """Who checks employers; without one the pages offer no employer check."""
 
 
 def _same_origin(request: Request) -> bool:
@@ -132,7 +141,17 @@ def _add_basics(app: FastAPI, site: Site) -> None:
 def _add_pages(app: FastAPI, site: Site) -> None:
     @app.get("/", response_class=HTMLResponse)
     def postings(request: Request) -> HTMLResponse:
-        return site.page(request, "postings", entries=views.open_postings)
+        return site.page(
+            request,
+            "postings",
+            entries=views.open_postings,
+            checks=HostedStorage.latest_employer_checks,
+            employer_key=lambda _storage: employer_key,
+            reusable_days=employer_check.REUSE_DAYS,
+            today=site.config.today(),
+            can_check=site.config.researcher is not None,
+            reputations=REPUTATION_LABELS,
+        )
 
     @app.get("/applications", response_class=HTMLResponse)
     def applications(request: Request) -> HTMLResponse:
@@ -218,6 +237,28 @@ def _add_actions(app: FastAPI, site: Site) -> None:
         return RedirectResponse("/applications", status_code=303)
 
 
+def _add_employer_check(app: FastAPI, site: Site) -> None:
+    today = site.config.today
+
+    @app.post("/employers/check")
+    def check_employer(request: Request, posting_key: Annotated[str, Form()]) -> RedirectResponse:
+        researcher = site.config.researcher
+        storage, _ = site.config.database.load(site.user(request))
+        found = [e for e in views.open_postings(storage) if e.posting_key == posting_key]
+        if researcher is None or not found:
+            raise HTTPException(status_code=400, detail="invalid")
+        entry = found[0]
+        if employer_check.reusable(storage, entry.employer, today()) is None:
+            if employer_check.limit_reached(storage, today()):
+                raise HTTPException(status_code=429, detail="limit")
+            try:
+                check = researcher.check(entry.employer, entry.location, today())
+            except ModelError:
+                raise HTTPException(status_code=502, detail="model") from None
+            site.change(request, lambda s: s.append_employer_checks([check]))
+        return RedirectResponse("/", status_code=303)
+
+
 def create_app(config: Config) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     site = Site(config, Jinja2Templates(directory=HERE / "templates"))
@@ -225,4 +266,5 @@ def create_app(config: Config) -> FastAPI:
     _add_basics(app, site)
     _add_pages(app, site)
     _add_actions(app, site)
+    _add_employer_check(app, site)
     return app

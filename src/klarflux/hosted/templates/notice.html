@@ -6,6 +6,12 @@
 {% elif status == 409 %}
 <h1>Bitte noch einmal</h1>
 <p>Gleichzeitig hat sich etwas an deinen Daten geändert. <a href="/">Zurück zur Liste</a></p>
+{% elif status == 429 %}
+<h1>Für heute genug geprüft</h1>
+<p>Die Arbeitgeber-Checks für heute sind aufgebraucht. Morgen geht es weiter. <a href="/">Zurück zur Liste</a></p>
+{% elif status == 502 %}
+<h1>Der Check hat nicht geklappt</h1>
+<p>Die Suche hat kein brauchbares Ergebnis geliefert. Versuch es später noch einmal. <a href="/">Zurück zur Liste</a></p>
 {% else %}
 <h1>Das hat nicht geklappt</h1>
 <p>Die Eingabe konnte nicht gespeichert werden. <a href="/">Zurück zur Liste</a></p>
