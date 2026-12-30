@@ -15,6 +15,7 @@ ANNA = {AUTH_HEADER: "anna@example.com"}
 FORM = {"origin": "http://testserver", **ANNA}
 KEY = "https://jobs.example.com/acme/123"
 OTHER = "https://jobs.example.com/acme/456"
+THIRD = "https://jobs.example.com/acme/789"
 
 
 def shortlisted(**overrides: object) -> ShortlistItem:
@@ -39,7 +40,13 @@ def database() -> Database:
     db = Database(engine)
     db.create_tables()
     with db.session(db.invite("anna@example.com")) as storage:
-        storage.append_postings([posting(), posting(posting_key=OTHER, url=OTHER, title="Owner")])
+        storage.append_postings(
+            [
+                posting(),
+                posting(posting_key=OTHER, url=OTHER, title="Owner"),
+                posting(posting_key=THIRD, url=THIRD, title="Intern", employer="Example AG"),
+            ]
+        )
         storage.shortlist = [shortlisted()]
         storage.title_triage = [
             TriageItem(
@@ -57,7 +64,7 @@ def database() -> Database:
                 reason="Internship",
                 url=KEY,
                 found_on=DAY,
-                posting_key="x",
+                posting_key=THIRD,
                 exclusion="no-internship",
             )
         ]
@@ -184,6 +191,34 @@ def test_sorted_out_and_runs_are_listed(client: TestClient) -> None:
 def test_a_local_run_works_without_the_sign_in_header(database: Database) -> None:
     local = TestClient(create_app(Config(database, dev_user="anna@example.com")))
     assert "2 offene Stellen" in local.get("/").text
+
+
+def test_a_dismissal_can_be_changed(client: TestClient) -> None:
+    client.post("/postings/decision", data={"posting_key": KEY, "choice": "dismiss"}, headers=FORM)
+    assert "Product Manager" in client.get("/dismissed", headers=ANNA).text
+    form = {"posting_key": KEY, "choice": "apply", "back": "/dismissed"}
+    response = client.post("/postings/decision", data=form, headers=FORM, follow_redirects=False)
+    assert response.headers["location"] == "/dismissed"
+    assert "Product Manager" not in client.get("/dismissed", headers=ANNA).text
+    assert "Zum Bewerben vorgemerkt" in client.get("/applications", headers=ANNA).text
+
+
+def test_a_kept_posting_can_be_dismissed_after_all(client: TestClient) -> None:
+    client.post("/postings/decision", data={"posting_key": KEY, "choice": "apply"}, headers=FORM)
+    form = {"posting_key": KEY, "choice": "dismiss", "back": "https://elsewhere.example"}
+    response = client.post("/postings/decision", data=form, headers=FORM, follow_redirects=False)
+    assert response.headers["location"] == "/"
+    assert "Product Manager" not in client.get("/applications", headers=ANNA).text
+    assert "Product Manager" in client.get("/dismissed", headers=ANNA).text
+
+
+def test_a_wrongly_sorted_out_posting_can_be_brought_back(client: TestClient) -> None:
+    form = {"posting_key": THIRD, "choice": "read", "text": "wrongly sorted out"}
+    client.post("/postings/decision", data=form, headers=FORM)
+    assert "Internship" not in client.get("/sorted-out", headers=ANNA).text
+    page = client.get("/applications", headers=ANNA).text
+    assert "Erst lesen" in page
+    assert "wrongly sorted out" in page
 
 
 def test_the_demo_shows_invented_postings_only() -> None:

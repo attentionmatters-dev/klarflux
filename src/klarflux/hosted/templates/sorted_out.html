@@ -8,6 +8,12 @@
 <h2>{{ s.title }}</h2>
 <p class="meta">{{ s.employer }}{% if s.location %} · {{ s.location }}{% endif %} · <a href="{{ s.url }}" rel="noopener noreferrer" target="_blank">Anzeige öffnen</a></p>
 <p><strong>Grund:</strong> {{ s.reason }}</p>
+<form method="post" action="/postings/decision">
+<input type="hidden" name="posting_key" value="{{ s.posting_key }}">
+<input type="hidden" name="back" value="/sorted-out">
+<input type="hidden" name="text" value="wrongly sorted out">
+<div class="actions"><button name="choice" value="read">Falsch aussortiert, ich will sie ansehen</button></div>
+</form>
 </article>
 {% endfor %}
 {% endblock %}
