@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Hosted app (spec approved by the owner, 2026-12-30): first building block, the storage of every user's records in a database (`klarflux.hosted.database`). Not deployed; the sheet stays the working storage.
+
 ### Fixed
 
 - A posting on a Personio or Recruitee board that is open for several places is no longer judged by the first one only (#386).
