@@ -1,0 +1,195 @@
+"""The web pages of the hosted application (spec *Hosted app, version 1*).
+
+Who a visitor is comes from the platform: its sign-in passes the verified e-mail
+address in a request header. The application decides whether that address is
+invited and shows only that user's records.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import Annotated
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, Form, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from pydantic import ValidationError
+from starlette.middleware.base import RequestResponseEndpoint
+
+from klarflux.hosted import views
+from klarflux.hosted.database import Database, StaleStorageError
+from klarflux.models import ApplicationStatus, Decision
+from klarflux.storage import InMemoryStorage, StorageError
+
+HERE = Path(__file__).parent
+AUTH_HEADER = "X-Auth-Request-Email"
+CONTENT_SECURITY_POLICY = "default-src 'self'; frame-ancestors 'none'; form-action 'self'"
+
+STATUS_LABELS = {
+    ApplicationStatus.QUESTION_SENT: "Frage gesendet",
+    ApplicationStatus.ANSWER_RECEIVED: "Antwort erhalten",
+    ApplicationStatus.APPLIED: "Beworben",
+    ApplicationStatus.INTERVIEW: "Gespräch",
+    ApplicationStatus.OFFER: "Angebot",
+    ApplicationStatus.REJECTED: "Absage",
+    ApplicationStatus.WITHDRAWN: "Zurückgezogen",
+}
+DECISION_LABELS = {
+    Decision.APPLY: "Zum Bewerben vorgemerkt",
+    Decision.APPLY_WITH_QUESTION: "Bewerben mit Frage",
+    Decision.READ_FIRST: "Erst lesen",
+    Decision.ASK_FIRST: "Frage notiert",
+}
+
+
+@dataclass(frozen=True)
+class Config:
+    """How the application is wired; tests replace the clock and the user."""
+
+    database: Database
+    auth_header: str = AUTH_HEADER
+    dev_user: str | None = None
+    """An address used instead of the header, for running locally without a sign-in."""
+    version: str = "dev"
+    today: Callable[[], date] = date.today
+
+
+def _same_origin(request: Request) -> bool:
+    """A form must come from the application's own pages."""
+    origin = request.headers.get("origin") or request.headers.get("referer")
+    return origin is not None and urlsplit(origin).netloc == request.headers.get("host")
+
+
+def _change(config: Config, user: int, change: Callable[[InMemoryStorage], None]) -> None:
+    """Apply a change to the user's records; once more if someone else saved meanwhile."""
+    for attempt in (1, 2):
+        try:
+            with config.database.session(user) as storage:
+                change(storage)
+            return
+        except StaleStorageError:
+            if attempt == 2:
+                raise HTTPException(status_code=409, detail="conflict") from None
+        except (StorageError, ValidationError, ValueError):
+            raise HTTPException(status_code=400, detail="invalid") from None
+
+
+@dataclass(frozen=True)
+class Site:
+    """What every route needs: the wiring and the templates."""
+
+    config: Config
+    templates: Jinja2Templates
+
+    def user(self, request: Request) -> int:
+        """The invited user behind a request; everyone else is refused."""
+        address = self.config.dev_user or request.headers.get(self.config.auth_header)
+        found = self.config.database.invited_user(address) if address else None
+        if found is None:
+            raise HTTPException(status_code=403, detail="not invited")
+        return found
+
+    def page(self, request: Request, name: str, **context: object) -> HTMLResponse:
+        """Render a page from the user's records; callables are given the storage."""
+        storage, _ = self.config.database.load(self.user(request))
+        values = {k: v(storage) if callable(v) else v for k, v in context.items()}
+        return self.templates.TemplateResponse(request, f"{name}.html", {"page": name, **values})
+
+    def change(self, request: Request, change: Callable[[InMemoryStorage], None]) -> None:
+        _change(self.config, self.user(request), change)
+
+
+def _add_basics(app: FastAPI, site: Site) -> None:
+    @app.middleware("http")
+    async def guard(request: Request, call_next: RequestResponseEndpoint) -> Response:
+        if request.method == "POST" and not _same_origin(request):
+            return Response(status_code=403)
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.exception_handler(HTTPException)
+    async def refused(request: Request, error: HTTPException) -> HTMLResponse:
+        return site.templates.TemplateResponse(
+            request, "notice.html", {"status": error.status_code}, status_code=error.status_code
+        )
+
+    @app.get("/healthz")
+    def healthz() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/version")
+    def version() -> dict[str, str]:
+        return {"version": site.config.version}
+
+
+def _add_pages(app: FastAPI, site: Site) -> None:
+    @app.get("/", response_class=HTMLResponse)
+    def postings(request: Request) -> HTMLResponse:
+        return site.page(request, "postings", entries=views.open_postings)
+
+    @app.get("/applications", response_class=HTMLResponse)
+    def applications(request: Request) -> HTMLResponse:
+        return site.page(
+            request,
+            "applications",
+            rows=views.applications,
+            statuses=STATUS_LABELS,
+            decisions=DECISION_LABELS,
+        )
+
+    @app.get("/sorted-out", response_class=HTMLResponse)
+    def sorted_out(request: Request) -> HTMLResponse:
+        return site.page(request, "sorted_out", rows=views.sorted_out)
+
+    @app.get("/runs", response_class=HTMLResponse)
+    def runs(request: Request) -> HTMLResponse:
+        return site.page(request, "runs", rows=views.latest_runs)
+
+
+def _add_actions(app: FastAPI, site: Site) -> None:
+    today = site.config.today
+
+    @app.post("/postings/decision")
+    def decide(
+        request: Request,
+        posting_key: Annotated[str, Form()],
+        choice: Annotated[str, Form()],
+        text: Annotated[str, Form()] = "",
+    ) -> RedirectResponse:
+        def change(storage: InMemoryStorage) -> None:
+            if posting_key not in {e.posting_key for e in views.open_postings(storage)}:
+                raise ValueError("not an open posting")
+            storage.append_verdicts([views.verdict_for(choice, posting_key, text, today())])
+
+        site.change(request, change)
+        return RedirectResponse("/", status_code=303)
+
+    @app.post("/applications/event")
+    def record_event(
+        request: Request,
+        posting_key: Annotated[str, Form()],
+        status: Annotated[str, Form()],
+        note: Annotated[str, Form()] = "",
+    ) -> RedirectResponse:
+        def change(storage: InMemoryStorage) -> None:
+            if posting_key not in {a.posting_key for a in views.applications(storage)}:
+                raise ValueError("not a kept posting")
+            storage.append_application_events([views.event_for(status, posting_key, note, today())])
+
+        site.change(request, change)
+        return RedirectResponse("/applications", status_code=303)
+
+
+def create_app(config: Config) -> FastAPI:
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    site = Site(config, Jinja2Templates(directory=HERE / "templates"))
+    app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    _add_basics(app, site)
+    _add_pages(app, site)
+    _add_actions(app, site)
+    return app

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Läufe · klarflux{% endblock %}
+{% block main %}
+<h1>Läufe</h1>
+{% if not rows %}
+<p>Noch kein Lauf.</p>
+{% endif %}
+{% for r in rows %}
+<article class="card">
+<p class="tags"><span class="tag {% if r.status.value == 'succeeded' %}good{% else %}bad{% endif %}">{{ {"succeeded": "Vollständig", "partial": "Teilweise", "failed": "Fehlgeschlagen"}.get(r.status.value, r.status.value) }}</span>
+<span class="meta">{{ r.started_at.strftime("%d.%m. %H:%M") }} UTC</span></p>
+<p>{{ r.sources_queried }} Quellen, {{ r.postings_new }} neue Stellen, {{ r.postings_filtered }} aussortiert, {{ r.shortlist_entries }} auf der Liste.{% if r.failed_sources %} {{ r.failed_sources }} Quellen ausgefallen.{% endif %}{% if r.errors %} {{ r.errors }} Fehler.{% endif %}</p>
+</article>
+{% endfor %}
+{% endblock %}

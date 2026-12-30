@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block main %}
+{% if status == 403 %}
+<h1>Kein Zugang</h1>
+<p>klarflux ist im Moment nur für eingeladene Personen offen. Mit dieser Anmeldung gibt es keine Einladung.</p>
+{% elif status == 409 %}
+<h1>Bitte noch einmal</h1>
+<p>Gleichzeitig hat sich etwas an deinen Daten geändert. <a href="/">Zurück zur Liste</a></p>
+{% else %}
+<h1>Das hat nicht geklappt</h1>
+<p>Die Eingabe konnte nicht gespeichert werden. <a href="/">Zurück zur Liste</a></p>
+{% endif %}
+{% endblock %}

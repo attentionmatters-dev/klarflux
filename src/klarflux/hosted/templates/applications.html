@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Bewerbungen · klarflux{% endblock %}
+{% block main %}
+<h1>Bewerbungen</h1>
+{% if not rows %}
+<p>Noch keine Stelle behalten. Was du in der Liste mit „Frage stellen“ oder „Bewerben“ entscheidest, steht danach hier.</p>
+{% endif %}
+{% for a in rows %}
+<article class="card">
+<h2>{{ a.title }}</h2>
+<p class="meta">{{ a.employer }} · <a href="{{ a.url }}" rel="noopener noreferrer" target="_blank">Anzeige öffnen</a></p>
+<p><strong>Stand:</strong> {{ statuses[a.status] if a.status else decisions.get(a.decision, "Behalten") }} seit {{ a.since.strftime("%d.%m.") }}{% if a.note %}. {{ a.note }}{% endif %}</p>
+<form method="post" action="/applications/event">
+<input type="hidden" name="posting_key" value="{{ a.posting_key }}">
+<label>Neues Ereignis
+<select name="status" required>
+<option value="">auswählen</option>
+{% for value, label in statuses.items() %}<option value="{{ value.value }}">{{ label }}</option>{% endfor %}
+</select></label>
+<label>Notiz (darf leer bleiben)
+<input type="text" name="note" autocomplete="off"></label>
+<div class="actions"><button class="primary">Speichern</button></div>
+</form>
+</article>
+{% endfor %}
+{% endblock %}

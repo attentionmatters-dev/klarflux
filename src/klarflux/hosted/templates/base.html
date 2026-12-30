@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% block title %}klarflux{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header>
+<p class="brand">klarflux</p>
+{% if page %}
+<nav aria-label="Bereiche">
+<a href="/" {% if page == "postings" %}aria-current="page"{% endif %}>Stellen</a>
+<a href="/applications" {% if page == "applications" %}aria-current="page"{% endif %}>Bewerbungen</a>
+<a href="/sorted-out" {% if page == "sorted_out" %}aria-current="page"{% endif %}>Aussortiert</a>
+<a href="/runs" {% if page == "runs" %}aria-current="page"{% endif %}>Läufe</a>
+</nav>
+{% endif %}
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

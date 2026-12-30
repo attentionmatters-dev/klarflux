@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Stellen · klarflux{% endblock %}
+{% block main %}
+<h1>{{ entries|length }} offene Stellen</h1>
+{% if not entries %}
+<p>Im Moment ist nichts offen. Neue Stellen erscheinen nach dem nächsten Lauf.</p>
+{% endif %}
+{% for e in entries %}
+<article class="card{% if e.running %} muted{% endif %}">
+<p class="tags">
+{% if e.is_new %}<span class="tag strong">Neu</span>{% endif %}
+{% if e.wildcard %}<span class="tag warm">Wildcard</span>{% endif %}
+{% if e.title_only %}<span class="tag">Nur Titel</span>{% endif %}
+{% if e.running %}<span class="tag">Bewerbung bei dieser Firma läuft</span>{% endif %}
+<span class="meta">gefunden am {{ e.found_on.strftime("%d.%m.") }}</span>
+</p>
+<h2>{{ e.title }}</h2>
+<p class="meta">{{ e.employer }}{% if e.location %} · {{ e.location }}{% endif %} · <a href="{{ e.url }}" rel="noopener noreferrer" target="_blank">Anzeige öffnen</a></p>
+{% if e.reason %}<p>{{ e.reason }}</p>{% endif %}
+<form method="post" action="/postings/decision">
+<input type="hidden" name="posting_key" value="{{ e.posting_key }}">
+<label>Grund oder Frage (darf leer bleiben)
+<input type="text" name="text" autocomplete="off"></label>
+<div class="actions">
+<button name="choice" value="dismiss">Verwerfen</button>
+<button name="choice" value="ask">Frage stellen</button>
+<button name="choice" value="apply" class="primary">Bewerben</button>
+</div>
+</form>
+</article>
+{% endfor %}
+{% endblock %}
