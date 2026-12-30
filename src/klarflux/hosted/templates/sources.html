@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Quellen · klarflux{% endblock %}
+{% block main %}
+<h1>Quellen</h1>
+<p>Hier legst du fest, wo klarflux nach Stellen sucht. Eine Änderung gilt ab dem nächsten Lauf.</p>
+{% for r in rows %}
+<article class="card{% if r.status != 'active' %} muted{% endif %}">
+<p class="tags">
+<span class="tag{% if r.status == 'active' %} strong{% endif %}">{{ statuses[r.status] }}</span>
+{% if r.failed %}<span class="tag warm">Letzter Abruf fehlgeschlagen</span>{% endif %}
+<span class="meta">{{ types[r.type] }}</span>
+</p>
+<h2>{{ r.name }}</h2>
+{% if r.reason %}<p>{{ r.reason }}</p>{% endif %}
+{% if r.switchable %}
+<form method="post" action="/sources/switch">
+<input type="hidden" name="source_id" value="{{ r.source_id }}">
+<div class="actions">
+{% if r.status == 'active' %}<button name="to" value="off">Ausschalten</button>
+{% else %}<button name="to" value="on" class="primary">Einschalten</button>{% endif %}
+</div>
+</form>
+{% elif r.type == 'email_alert' %}
+<p class="meta">Job-Alerts kommen über deinen bestehenden Weg und lassen sich hier nicht schalten.</p>
+{% endif %}
+</article>
+{% endfor %}
+<article class="card">
+<h2>Stellenseite eines Arbeitgebers hinzufügen</h2>
+<p>Füge die Adresse der Stellenseite ein, wie sie im Browser steht. Lesbar sind Seiten bei Greenhouse, Lever, Ashby, Personio und Recruitee.</p>
+<form method="post" action="/sources/add">
+<label>Name des Arbeitgebers
+<input type="text" name="name" required maxlength="120" autocomplete="off"></label>
+<label>Adresse der Stellenseite
+<input type="url" name="address" required placeholder="https://" autocomplete="off"></label>
+<div class="actions"><button class="primary">Hinzufügen</button></div>
+</form>
+</article>
+{% endblock %}

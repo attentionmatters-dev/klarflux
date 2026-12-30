@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Hosted app: page *Quellen* (`klarflux.hosted.sources`): public sources are switched on and off, a failed source is marked, and an employer's public job board is added by its address in the browser (Greenhouse, Lever, Ashby, Personio, Recruitee).
 - Hosted app: employer check per employer on the list (`klarflux.hosted.employer_check`): a model searches the web, the result is shown with its date, reused for 90 days and limited to 20 new checks per user and day. Configured with `KLARFLUX_ANTHROPIC_API_KEY` and `KLARFLUX_EMPLOYER_CHECK_MODEL`; without a key the pages offer no check.
 - Hosted app: a posting found with its title only asks for the text of the posting before *apply*; the pasted text is kept with the user's records (`klarflux.hosted.records`).
 - Hosted app: a decision can be changed. Dismissed postings have their own page with *ask after all* and *apply after all*, a kept posting can be dismissed after all, and a posting sorted out wrongly can be brought back to read first.

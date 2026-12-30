@@ -21,6 +21,9 @@ from klarflux.models import (
     RunTrigger,
     ShortlistItem,
     SortedOutItem,
+    Source,
+    SourceStatus,
+    SourceType,
     TriageItem,
 )
 from klarflux.storage import InMemoryStorage
@@ -58,8 +61,27 @@ SORTED_OUT = [
 ]
 
 
+def _sources(today: date) -> list[Source]:
+    rows = [
+        ("himalayas-de", SourceType.PORTAL, "himalayas:DE", "Himalayas", SourceStatus.ACTIVE),
+        (
+            "lever-example",
+            SourceType.ATS_BOARD,
+            "lever:example",
+            "Beispiel AG",
+            SourceStatus.PAUSED,
+        ),
+        ("alerts", SourceType.EMAIL_ALERT, "klarflux/alerts", "Job-Alerts", SourceStatus.ACTIVE),
+    ]
+    return [
+        Source(source_id=i, type=t, address=a, name=n, status=s, added_on=today, changed_on=today)
+        for i, t, a, n, s in rows
+    ]
+
+
 def _fill(storage: InMemoryStorage, today: date) -> None:
     yesterday = today - timedelta(days=1)
+    storage.append_sources(_sources(today))
     for rank, (title, employer, place, reason, wildcard) in enumerate(SHORTLIST, start=1):
         url = f"{SITE}/{rank}"
         storage.append_postings(
