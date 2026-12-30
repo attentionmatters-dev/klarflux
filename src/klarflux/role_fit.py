@@ -227,7 +227,7 @@ def classify(
     )
     loop = run_batches(
         call,
-        list(postings)[:max_postings],
+        postings,
         text_for,
         lambda: model,
         prices,
@@ -235,6 +235,7 @@ def classify(
         BATCH_SIZE,
         handle,
         without_text=skipped if text_only else None,
+        max_postings=max_postings,
     )
     outcome.calls = loop.calls
     outcome.failed_calls = loop.failed_calls
@@ -244,8 +245,6 @@ def classify(
     outcome.stopped_by_cap = loop.stopped_by_cap
     outcome.with_text = loop.with_text
     outcome.max_output_tokens = loop.max_output_tokens
-    if len(postings) > max_postings and not outcome.stopped_by_cap:
-        outcome.stopped_by_cap = True
     return outcome
 
 

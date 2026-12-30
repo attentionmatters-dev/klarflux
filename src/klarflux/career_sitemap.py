@@ -26,17 +26,13 @@ or failing source gives a notice and never fails the run.
 
 from __future__ import annotations
 
-import html as html_lib
-import json
 import re
 import xml.etree.ElementTree as ElementTree
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date
-from fnmatch import fnmatchcase
-from html.parser import HTMLParser
-from urllib.parse import parse_qsl, unquote, urlencode, urljoin, urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 from urllib.robotparser import RobotFileParser
 
 from pydantic import ValidationError
@@ -60,190 +56,21 @@ from klarflux.models import (
     Source,
     SourceType,
 )
+from klarflux.posting_page import parse_page, posting_text
 from klarflux.rules import contains
-from klarflux.sanitize import clean_text
+from klarflux.sitemap_files import page_addresses
 from klarflux.storage import Storage
 
-MAX_CHILD_SITEMAPS = 10
 DEFAULT_MAX_PAGES = settings.SITEMAP_MAX_PAGES.default
 DEFAULT_DELAY_SECONDS = settings.DELAY_SECONDS.default
-MAX_POSTING_TEXT = 4000
 
 NOTICE_CAP = "Not every new posting of the career sitemaps was fetched; the next run continues."
 NOTICE_BLOCKED = "A career sitemap is blocked by robots.txt and was skipped."
 NOTICE_FAILED = "A career sitemap could not be read; the next run tries again."
-NOTICE_PAGES_FAILED = "Some posting pages could not be read; the next run tries again."
-
-
-TRACKING = re.compile(
-    r"^(utm(_.*)?|gclid|fbclid|mc_cid|mc_eid|gh_src|lever-source|lever-origin)$", re.IGNORECASE
+NOTICE_NOT_COVERED = (
+    "A career sitemap has parts or pages that are not read; check the source's address."
 )
-
-
-def canonical(url: str) -> str:
-    """The posting key: the page address without fragment and tracking parameters.
-
-    Other query parameters stay, sorted, because some sites identify a posting
-    only by a parameter (#115).
-    """
-    parts = urlsplit(url.strip())
-    query = sorted(
-        (key, value)
-        for key, value in parse_qsl(parts.query, keep_blank_values=True)
-        if not TRACKING.match(key)
-    )
-    return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path, urlencode(query), ""))
-
-
-def parse_sitemap(xml: bytes) -> tuple[list[str], list[str]]:
-    """Return (page addresses, child sitemap addresses); entity declarations are refused."""
-    head = xml[:2048].upper()
-    if b"<!DOCTYPE" in head or b"<!ENTITY" in xml.upper():
-        raise ValueError("sitemaps with declarations are not read")
-    root = ElementTree.fromstring(xml)
-    locs = [el.text.strip() for el in root.iter() if el.tag.endswith("loc") and el.text]
-    if root.tag.endswith("sitemapindex"):
-        return [], locs
-    return locs, []
-
-
-class _PageParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.title = ""
-        self.og_title = ""
-        self.description = ""
-        self.h1 = ""
-        self.json_ld: list[str] = []
-        self._in: str | None = None
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        values = {k: v or "" for k, v in attrs}
-        if tag == "meta":
-            key = values.get("property") or values.get("name")
-            if key == "og:title":
-                self.og_title = values.get("content", "")
-            elif key == "description":
-                self.description = values.get("content", "")
-        elif tag in ("title", "h1") and not getattr(self, tag):
-            self._in = tag
-        elif tag == "script" and (values.get("type") or "").lower() == "application/ld+json":
-            self._in = "script"
-            self.json_ld.append("")
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag == self._in:
-            self._in = None
-
-    def handle_data(self, data: str) -> None:
-        if self._in == "title":
-            self.title += data
-        elif self._in == "h1":
-            self.h1 += data
-        elif self._in == "script":
-            self.json_ld[-1] += data
-
-
-LOCATION = re.compile(r"Standort:\s*([^✓|\n]+)")
-
-
-def _clean(value: object) -> str:
-    return " ".join(value.split()) if isinstance(value, str) else ""
-
-
-def _job_postings(node: object) -> Iterable[dict[str, object]]:
-    """Every object of type JobPosting in a JSON-LD document, also inside @graph."""
-    if isinstance(node, list):
-        for item in node:
-            yield from _job_postings(item)
-    elif isinstance(node, dict):
-        kind = node.get("@type")
-        kinds = kind if isinstance(kind, list) else [kind]
-        if "JobPosting" in kinds:
-            yield node
-        yield from _job_postings(node.get("@graph"))
-
-
-def _locality(job: dict[str, object]) -> str:
-    places = job.get("jobLocation")
-    localities: list[str] = []
-    for place in places if isinstance(places, list) else [places]:
-        address = place.get("address") if isinstance(place, dict) else None
-        name = _clean(address.get("addressLocality")) if isinstance(address, dict) else ""
-        if name and name not in localities:
-            localities.append(name)
-    return ", ".join(localities)
-
-
-def _structured(blocks: Iterable[str]) -> tuple[str, str]:
-    """Title and location from the first JobPosting in the page's JSON-LD, if any."""
-    for block in blocks:
-        try:
-            document = json.loads(block)
-        except ValueError:
-            continue
-        for job in _job_postings(document):
-            title = _clean(job.get("title"))
-            if title:
-                return title, _locality(job)
-    return "", ""
-
-
-class _TextParser(HTMLParser):
-    """Collects the visible text of an HTML fragment, one space between elements."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.parts: list[str] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        self.parts.append(" ")
-
-    def handle_endtag(self, tag: str) -> None:
-        self.parts.append(" ")
-
-    def handle_data(self, data: str) -> None:
-        self.parts.append(data)
-
-
-def _plain(fragment: str) -> str:
-    parser = _TextParser()
-    parser.feed(html_lib.unescape(fragment))
-    parser.close()
-    return "".join(parser.parts)
-
-
-def posting_text(html: str) -> str:
-    """The posting text from the page's JobPosting data, plain and shortened; '' if none."""
-    parser = _PageParser()
-    parser.feed(html)
-    for block in parser.json_ld:
-        try:
-            document = json.loads(block)
-        except ValueError:
-            continue
-        for job in _job_postings(document):
-            description = job.get("description")
-            if isinstance(description, str):
-                text = clean_text(_plain(description), MAX_POSTING_TEXT)
-                if text:
-                    return text
-    return ""
-
-
-def parse_page(html: str) -> tuple[str, str | None]:
-    """Title and location of a posting page; raises ValueError without a title."""
-    parser = _PageParser()
-    parser.feed(html)
-    title, location = _structured(parser.json_ld)
-    if not title:
-        title = " ".join((parser.og_title or parser.h1 or parser.title).split())
-    if not title:
-        raise ValueError("no title on the page")
-    if not location:
-        match = LOCATION.search(parser.description)
-        location = " ".join(match.group(1).split()) if match else ""
-    return title, location or None
+NOTICE_PAGES_FAILED = "Some posting pages could not be read; the next run tries again."
 
 
 def slug_words(address: str) -> str:
@@ -327,26 +154,92 @@ class TextReader:
         return posting_text(page) or None
 
 
-def _page_addresses(
-    fetcher: Fetcher, address: str, robots: RobotFileParser, pattern: str | None = None
-) -> list[str]:
-    host = urlsplit(address).netloc.lower()
-    pages, children = parse_sitemap(fetcher.get(address))
-    for child in children[:MAX_CHILD_SITEMAPS]:
-        if urlsplit(child).netloc.lower() == host and robots.can_fetch(USER_AGENT, child):
-            more, _ = parse_sitemap(fetcher.get(child))
-            pages.extend(more)
-    seen: set[str] = set()
-    result: list[str] = []
-    for page in pages:
-        key = canonical(urljoin(address, page))
-        parts = urlsplit(key)
-        if pattern and not fnmatchcase(parts.path, pattern):
-            continue
-        if parts.netloc == host and key not in seen and robots.can_fetch(USER_AGENT, key):
-            seen.add(key)
-            result.append(key)
-    return result
+@dataclass
+class _Collector:
+    """Reads the sources of one run; ``budget`` is what is left of the run's page cap."""
+
+    step: SitemapStep
+    fetcher: Fetcher
+    today: date
+    known_keys: set[str]
+    exclusions: list[Rule]
+    max_pages: int
+    budget: int
+
+    def _fail(self, source: Source, kind: str, notice: str) -> None:
+        self.step.errors[kind] += 1
+        self.step.failed[source.source_id] = kind
+        self.step.notices.append(notice)
+
+    def _addresses(self, source: Source) -> list[str]:
+        """The source's page addresses; empty, with the reason noted, if it fails."""
+        try:
+            robots = _robots(self.fetcher, source.address)
+            if not robots.can_fetch(USER_AGENT, source.address):
+                self._fail(source, "sitemap-blocked", NOTICE_BLOCKED)
+                return []
+            addresses, complete = page_addresses(
+                self.fetcher, source.address, robots, source.path_pattern
+            )
+        except TimeLimitReached:
+            raise
+        except (FetchError, ValueError, ElementTree.ParseError):
+            self._fail(source, "sitemap-unreadable", NOTICE_FAILED)
+            return []
+        if not complete:
+            self.step.notices.append(NOTICE_NOT_COVERED)
+        return addresses
+
+    def _posting(self, source: Source, address: str) -> Posting:
+        html = self.fetcher.get(address).decode("utf-8", "replace")
+        self.step.pages_fetched += 1
+        title, location = parse_page(html)
+        return Posting(
+            posting_key=address,
+            source_id=source.source_id,
+            title=title,
+            employer=source.name or "",
+            url=address,
+            location=location,
+            found_on=self.today,
+        )
+
+    def _pages(self, source: Source, addresses: list[str]) -> None:
+        # Pages that fail in every run have a limit of their own per source;
+        # otherwise they would keep the new pages after them, and the sites
+        # after this one, waiting (#381).
+        failures = self.max_pages
+        for address in addresses:
+            if self.budget <= 0 or failures <= 0:
+                self.step.pending += 1
+                continue
+            try:
+                posting = self._posting(source, address)
+            except TimeLimitReached:
+                self.step.pending += 1
+                self.budget -= 1
+                continue
+            except (FetchError, ValueError, ValidationError):
+                failures -= 1
+                self.step.errors["posting-page-unreadable"] += 1
+                if failures <= 0:
+                    self.step.failed[source.source_id] = "posting-page-unreadable"
+                continue
+            self.budget -= 1
+            self.known_keys.add(address)
+            self.step.postings.append(posting)
+
+    def read(self, source: Source) -> None:
+        try:
+            addresses = self._addresses(source)
+        except TimeLimitReached:
+            return
+        self.step.sources += 1
+        self.step.attempted.add(source.source_id)
+        new = [a for a in addresses if a not in self.known_keys]
+        kept = [a for a in new if not excluded(a, self.exclusions)]
+        self.step.pages_skipped += len(new) - len(kept)
+        self._pages(source, kept)
 
 
 def collect(
@@ -359,76 +252,14 @@ def collect(
 ) -> SitemapStep:
     """Read every career sitemap and fetch new posting pages up to the cap."""
     step = SitemapStep()
-    budget = max_pages
-    failures = max_pages
-    exclusions = exclusion_rules(rules)
+    collector = _Collector(
+        step, fetcher, today, known_keys, exclusion_rules(rules), max_pages, max_pages
+    )
     for source in sources:
         if source.type is not SourceType.CAREER_SITEMAP or source.name is None:
             continue
-        if DEADLINE.expired():
-            continue
-        try:
-            robots = _robots(fetcher, source.address)
-        except TimeLimitReached:
-            continue
-        except ValueError:  # an address that cannot be read as one
-            robots = None
-        step.sources += 1
-        step.attempted.add(source.source_id)
-        if robots is None:
-            step.errors["sitemap-unreadable"] += 1
-            step.failed[source.source_id] = "sitemap-unreadable"
-            step.notices.append(NOTICE_FAILED)
-            continue
-        if not robots.can_fetch(USER_AGENT, source.address):
-            step.errors["sitemap-blocked"] += 1
-            step.failed[source.source_id] = "sitemap-blocked"
-            step.notices.append(NOTICE_BLOCKED)
-            continue
-        try:
-            addresses = _page_addresses(fetcher, source.address, robots, source.path_pattern)
-        except TimeLimitReached:
-            step.sources -= 1
-            step.attempted.discard(source.source_id)
-            continue
-        except (FetchError, ValueError, ElementTree.ParseError):
-            step.errors["sitemap-unreadable"] += 1
-            step.failed[source.source_id] = "sitemap-unreadable"
-            step.notices.append(NOTICE_FAILED)
-            continue
-        new = [a for a in addresses if a not in known_keys]
-        kept = [a for a in new if not excluded(a, exclusions)]
-        step.pages_skipped += len(new) - len(kept)
-        for address in kept:
-            if budget <= 0 or failures <= 0:
-                step.pending += 1
-                continue
-            budget -= 1
-            try:
-                html = fetcher.get(address).decode("utf-8", "replace")
-                step.pages_fetched += 1
-                title, location = parse_page(html)
-                posting = Posting(
-                    posting_key=address,
-                    source_id=source.source_id,
-                    title=title,
-                    employer=source.name,
-                    url=address,
-                    location=location,
-                    found_on=today,
-                )
-            except TimeLimitReached:
-                step.pending += 1
-                continue
-            except (FetchError, ValueError, ValidationError):
-                # Pages that fail in every run have their own limit; otherwise
-                # they would keep the new pages after them waiting.
-                budget += 1
-                failures -= 1
-                step.errors["posting-page-unreadable"] += 1
-                continue
-            known_keys.add(address)
-            step.postings.append(posting)
+        if not DEADLINE.expired():
+            collector.read(source)
     if step.pending:
         step.notices.append(NOTICE_CAP)
     if step.errors["posting-page-unreadable"]:

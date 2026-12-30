@@ -87,7 +87,7 @@ class FakeService(RouteService):
         self.routed = 0
         self.fail: Exception | None = None
 
-    def locate(self, place: str) -> tuple[float, float] | None:
+    def locate(self, place: str, near: Any = None) -> tuple[float, float] | None:
         if self.fail:
             raise self.fail
         self.located.append(place)
@@ -196,7 +196,7 @@ def test_exception_place_keeps_office_day_limit() -> None:
 
 
 def test_location_exclusion_uses_drive_times() -> None:
-    answer = nearby(row("Nahstadt", NEAR_AT, 50), row("Fernstadt", FAR_AT))
+    answer = nearby(row("Nahstadt", NEAR_AT, 50), row("Fernstadt", FAR_AT), row("Land", None))
     near = posting(location="Nahstadt, Land")
     far = posting(location="Fernstadt, Land")
     unknown = posting(location="Unbekannt")

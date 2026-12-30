@@ -56,17 +56,29 @@ class RouteService:
                 return None
             raise
 
-    def locate(self, place: str) -> tuple[float, float] | None:
-        """(latitude, longitude) of a town or district, or None if not found."""
-        query = urlencode({"text": place, "size": 1, "layers": PLACE_LAYERS})
+    def locate(
+        self, place: str, near: tuple[float, float] | None = None
+    ) -> tuple[float, float] | None:
+        """(latitude, longitude) of a town or district, or None if not found.
+
+        Of several places with the same name, the one close to ``near`` is
+        preferred. A fallback match is the area around an unknown name, not the
+        place asked for, so it counts as not found (P9, #381).
+        """
+        terms: dict[str, str | int | float] = {"text": place, "size": 1, "layers": PLACE_LAYERS}
+        if near is not None:
+            terms |= {"focus.point.lat": near[0], "focus.point.lon": near[1]}
+        query = urlencode(terms)
         answer = self._get(f"{GEOCODE_URL}?{query}")
         features = answer.get("features") if isinstance(answer, dict) else None
         if not features:
             return None
         try:
+            if (features[0].get("properties") or {}).get("match_type") == "fallback":
+                return None
             lon, lat = features[0]["geometry"]["coordinates"][:2]
             return (float(lat), float(lon))
-        except (KeyError, IndexError, TypeError, ValueError):
+        except (AttributeError, KeyError, IndexError, TypeError, ValueError):
             raise InvalidAnswer from None
 
     def minutes(self, start: tuple[float, float], end: tuple[float, float]) -> int | None:

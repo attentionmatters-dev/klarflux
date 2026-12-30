@@ -20,7 +20,6 @@ from datetime import date
 from urllib.parse import urlsplit, urlunsplit
 
 from klarflux.alert_lookup import employer_and_title, employer_words, normalised_title, slugs
-from klarflux.career_sitemap import canonical
 from klarflux.drive_times import stored_nearby
 from klarflux.exclusions import Exclusion
 from klarflux.models import (
@@ -34,6 +33,7 @@ from klarflux.models import (
     latest_verdicts,
 )
 from klarflux.shortlist import latest_role_fits, select
+from klarflux.sitemap_files import canonical
 from klarflux.storage import Storage
 from klarflux.title_triage import Texts, from_text
 

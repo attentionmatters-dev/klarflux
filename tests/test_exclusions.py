@@ -12,10 +12,8 @@ from klarflux.exclusions import (
     PLACE_REASON,
     Exclusion,
     excluded,
-    listing_place,
     listing_work_mode,
     location_conflict,
-    names_place,
 )
 from klarflux.models import (
     CheckResult,
@@ -28,6 +26,7 @@ from klarflux.models import (
     Verdict,
 )
 from klarflux.must_have_facts import WorkMode
+from klarflux.places import listing_place, names_place
 from klarflux.sheets import SheetsStorage, columns
 from klarflux.shortlist import build
 from klarflux.shortlist_step import NOTICE_SORTED_OUT_FAILED, run_step

@@ -28,7 +28,8 @@ _TECHNICAL = re.compile(
     re.IGNORECASE,
 )
 _CUSTOMER_FACING = re.compile(
-    r"(?<![\w-])(sales|pre-?sales|solutions?)[\s-]+(engineer|architect)"
+    r"(?<![\w-])(sales|pre-?sales|solutions?)[\s-]+(engineer|archite[ck]t)"
+    r"|solutions?architekt"
     r"|lösungsarchitekt|vertriebsingenieur",
     re.IGNORECASE,
 )

@@ -13,11 +13,7 @@ from klarflux.career_sitemap import (
     NOTICE_FAILED,
     NOTICE_PAGES_FAILED,
     TextReader,
-    canonical,
     collect,
-    parse_page,
-    parse_sitemap,
-    posting_text,
     run_step,
     slug_words,
 )
@@ -33,6 +29,8 @@ from klarflux.models import (
     SourceStatus,
     SourceType,
 )
+from klarflux.posting_page import parse_page, posting_text
+from klarflux.sitemap_files import canonical, parse_sitemap
 from klarflux.storage import InMemoryStorage
 
 TODAY = date(2026, 11, 28)

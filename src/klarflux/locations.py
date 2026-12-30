@@ -24,6 +24,12 @@ DEFAULT_TERMS = (
     "worldwide",
     "global",
     "anywhere",
+    "deutschlandweit",
+    "bundesweit",
+    "nationwide",
+    "europa",
+    "europaweit",
+    "weltweit",
     "berlin",
     "hamburg",
     "munich",
@@ -49,7 +55,12 @@ DEFAULT_TERMS = (
     "bonn",
 )
 GENERIC = frozenset(
-    {"remote", "hybrid", "onsite", "on", "site", "office", "home", "flexible", "or", "and", "of"}
+    {
+        *("remote", "hybrid", "onsite", "on", "site", "office", "home", "homeoffice"),
+        *("flexible", "flexibel", "fully", "full", "first", "only", "work", "from"),
+        *("mobile", "mobiles", "arbeiten", "vor", "ort"),
+        *("or", "and", "of", "oder", "und"),
+    }
 )
 WORD = re.compile(r"[^\W\d_]+")
 

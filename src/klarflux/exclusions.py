@@ -40,6 +40,8 @@ from klarflux.level import LEVEL_REASON, WAITING_REASON, forward_deployed, senio
 from klarflux.models import CheckResult, MustHaveCheck, NoGo, NoGoType, Posting, SortedOutItem
 from klarflux.must_have import NOT_STATED
 from klarflux.must_have_facts import Facts, Nearby, WorkMode, compare
+from klarflux.places import listing_place, names_place, split_places
+from klarflux.places import place_key as place_key
 
 
 class Exclusion(StrEnum):
@@ -64,85 +66,9 @@ class Excluded:
     reason: str
 
 
-_REMOTE = re.compile(r"(?<!\w)(remote|home\s*office|homeoffice)(?!\w)", re.IGNORECASE)
+_REMOTE = re.compile(r"(?<!\w)(remote|home[\s-]*office)(?!\w)", re.IGNORECASE)
 _ON_SITE = re.compile(r"(?<!\w)(vor\s+ort|on[\s-]?site|in\s+office)(?!\w)", re.IGNORECASE)
 _HYBRID = re.compile(r"(?<!\w)hybrid(?!\w)", re.IGNORECASE)
-_MARKER = re.compile(r"\(\s*(vor\s+ort|on[\s-]?site|onsite|in\s+office|hybrid)\s*\)", re.IGNORECASE)
-
-
-# Locations that name a country, a region or several places, not a workplace.
-_AREAS = frozenset(
-    {
-        "deutschland",
-        "germany",
-        "schweiz",
-        "switzerland",
-        "österreich",
-        "austria",
-        "dach",
-        "d-a-ch",
-        "europa",
-        "europe",
-        "europäische union",
-        "european union",
-        "eu",
-        "emea",
-        "weltweit",
-        "worldwide",
-        "global",
-        "anywhere",
-        "bundesweit",
-        "deutschlandweit",
-        "nationwide",
-        "verschiedene arbeitsorte",
-        "remote",
-        "hybrid",
-        "vor ort",
-        "on-site",
-        "onsite",
-        "mehrere standorte",
-        "various locations",
-        "multiple locations",
-        "baden-württemberg",
-        "bayern",
-        "bavaria",
-        "brandenburg",
-        "hessen",
-        "hesse",
-        "mecklenburg-vorpommern",
-        "niedersachsen",
-        "lower saxony",
-        "nordrhein-westfalen",
-        "north rhine-westphalia",
-        "rheinland-pfalz",
-        "rhineland-palatinate",
-        "saarland",
-        "sachsen",
-        "saxony",
-        "sachsen-anhalt",
-        "saxony-anhalt",
-        "schleswig-holstein",
-        "thüringen",
-        "thuringia",
-    }
-)
-_PARENTHESES = re.compile(r"\([^)]*\)")
-_SPACE = re.compile(r"\s+")
-
-
-def _segments(location: str) -> list[str]:
-    plain = _PARENTHESES.sub(" ", location)
-    parts = (_SPACE.sub(" ", part).strip(" .").casefold() for part in re.split(r"[,;]", plain))
-    return [part for part in parts if part]
-
-
-def names_place(location: str | None) -> bool:
-    """Whether a location names a concrete place, not only countries or regions.
-
-    Text in parentheses, such as a work model marker, is ignored. City-states
-    (Berlin, Hamburg, Bremen) count as places.
-    """
-    return any(part not in _AREAS for part in _segments(location or ""))
 
 
 def listing_work_mode(location: str | None) -> WorkMode | None:
@@ -158,12 +84,6 @@ def listing_work_mode(location: str | None) -> WorkMode | None:
     return None
 
 
-def listing_place(location: str) -> str | None:
-    """The location without its work model marker, or None if nothing is left."""
-    place = _MARKER.sub(" ", location).strip(" ,;")
-    return place or None
-
-
 def location_conflict(
     posting: Posting,
     no_gos: Sequence[NoGo],
@@ -174,7 +94,7 @@ def location_conflict(
     """Why the listing's workplace conflicts with the ``presence`` no-go, or None.
 
     ``text_clear`` says that the must-have check read the posting text and
-    found no conflict; then a place without a work model does not exclude.
+    found no conflict or remote work; then a place without a work model does not exclude.
     """
     presence = [n for n in no_gos if n.type is NoGoType.PRESENCE]
     location = posting.location
@@ -201,6 +121,18 @@ def latest_checks(checks: Iterable[MustHaveCheck]) -> dict[str, MustHaveCheck]:
     return latest
 
 
+def _place_settled(check: MustHaveCheck | None) -> bool:
+    """Whether the posting text settles the workplace better than the bare listing place.
+
+    A text that names remote work does, even if another no-go is unclear (#381).
+    """
+    if check is None:
+        return False
+    if check.work_mode == WorkMode.REMOTE.value:
+        return True
+    return check.result is CheckResult.CLEAR and check.work_mode != NOT_STATED
+
+
 def excluded(
     postings: Iterable[Posting],
     checks: Iterable[MustHaveCheck],
@@ -220,9 +152,7 @@ def excluded(
         elif why := location_conflict(
             posting,
             no_gos,
-            text_clear=check is not None
-            and check.result is CheckResult.CLEAR
-            and check.work_mode != NOT_STATED,
+            text_clear=_place_settled(check),
             nearby=nearby,
         ):
             found[posting.posting_key] = Excluded(Exclusion.LOCATION, why)
@@ -258,14 +188,6 @@ def workplaces(postings: Iterable[Posting]) -> list[str]:
             continue
         if not names_place(location):
             continue
-        place = listing_place(location)
-        if place:
+        for place in split_places(location):
             found.setdefault(place_key(place), place)
     return list(found.values())
-
-
-def place_key(place: str) -> str:
-    """The cache key of a place: without parentheses, spaces collapsed, case folded."""
-    plain = listing_place(place) or place
-    words = " ".join(plain.replace("(", " ").replace(")", " ").split())
-    return words.strip(" ,;.").casefold()

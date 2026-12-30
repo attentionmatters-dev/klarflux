@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Fitting postings are no longer lost or judged wrongly (#381):
+  - A posting with several offices is sorted out only if every office is too far; until now the first one decided. The drive time is looked up per office.
+  - A posting whose text says remote is no longer sorted out because of the place in its listing.
+  - "Home-Office", "Fully Remote", "Remote first", "Homeoffice", "Deutschlandweit" and "bundesweit" are understood.
+  - "Solution Architekt" is treated like "Solution Architect" and stays.
+  - "German (C1)" and "Deutsch" count as German in the language no-go.
+  - A career site whose pages always fail no longer keeps the sites after it waiting and is shown as failed. Sitemap pages with and without `www.` belong together, and parts of a large sitemap that are not read are reported.
+  - An alert posting is no longer judged by the text of another company with the same name in another country.
+  - Postings whose page is gone no longer use up the role fit limit.
+  - A fallback match of the map service no longer counts as the place asked for, and of places with the same name the one closest to home is used.
 - Run log and run summary on GitHub no longer hold counts that follow from the candidate's decisions (shadow test, role names, work models); the locations for alerts and job boards can be stored as secrets.
 - The personal data scan also finds terms next to an underscore or digit, across a line break and, with umlauts, in binary files.
 
