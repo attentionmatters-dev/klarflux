@@ -2,7 +2,7 @@
 
 - **Purpose:** How specs work and which spec covers which stage.
 - **Status:** Current
-- **Date:** 2026-12-22 (last change)
+- **Date:** 2026-12-30 (last change)
 
 Klarflux is developed spec-driven. The owner, as product owner, approves one spec per stage; the session, as development team, plans, builds, merges and operates within it (see CLAUDE.md, *Roles* and *Merging*).
 
@@ -23,3 +23,4 @@ Each spec states goal, behaviour, metrics and acceptance criteria. A spec is app
 | [Approaching companies](approaching-companies.md) | Approved 2026-12-17, kept privately |
 | [Finding postings](finding-postings.md) | Approved |
 | [Application documents](application-documents.md) | Approved |
+| [Hosted app, version 1](hosted-app.md) | Draft, waiting for the owner's approval |
