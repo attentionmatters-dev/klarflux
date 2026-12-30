@@ -1,6 +1,6 @@
 # Files above 300 lines from before the gate; the length must not grow: path length  # reason
 src/klarflux/application_check.py 419  # split with its next larger change
-src/klarflux/ats_board.py 451  # split with its next larger change
+src/klarflux/ats_board.py 421  # split with its next larger change
 src/klarflux/models.py 990  # split with its next larger change
 src/klarflux/role_fit.py 460  # split with its next larger change
 src/klarflux/role_names.py 397  # split with its next larger change
