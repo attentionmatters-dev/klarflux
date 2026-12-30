@@ -25,7 +25,7 @@ from klarflux.models import ApplicationStatus, Decision
 from klarflux.storage import InMemoryStorage, StorageError
 
 HERE = Path(__file__).parent
-BACK = ("/", "/applications", "/dismissed", "/sorted-out")
+BACK = {page: page for page in ("/", "/applications", "/dismissed", "/sorted-out")}
 AUTH_HEADER = "X-Auth-Request-Email"
 CONTENT_SECURITY_POLICY = "default-src 'self'; frame-ancestors 'none'; form-action 'self'"
 
@@ -173,7 +173,7 @@ def _add_actions(app: FastAPI, site: Site) -> None:
             storage.append_verdicts([views.verdict_for(choice, posting_key, text, today())])
 
         site.change(request, change)
-        return RedirectResponse(back if back in BACK else "/", status_code=303)
+        return RedirectResponse(BACK.get(back, "/"), status_code=303)
 
     @app.post("/applications/event")
     def record_event(
