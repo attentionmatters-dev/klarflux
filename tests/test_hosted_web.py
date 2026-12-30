@@ -228,6 +228,7 @@ def test_the_demo_shows_invented_postings_only() -> None:
     assert "4 offene Stellen" in demo.get("/").text
     assert "Aussortiert" in demo.get("/sorted-out").text
     assert "Vollständig" in demo.get("/runs").text
+    assert "Himalayas" in demo.get("/sources").text
     page = demo.get("/").text
     key = page.split('action="/employers/check">', 1)[1].split('value="', 1)[1].split('"', 1)[0]
     form = {"posting_key": key}

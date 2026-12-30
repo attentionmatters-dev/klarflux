@@ -23,6 +23,7 @@ from klarflux.ai import ModelError
 from klarflux.hosted import employer_check, views
 from klarflux.hosted.database import Database, StaleStorageError
 from klarflux.hosted.records import HostedStorage, PastedText, Reputation, employer_key
+from klarflux.hosted.source_pages import add_source_pages
 from klarflux.models import ApplicationStatus, Decision
 from klarflux.storage import StorageError
 
@@ -267,4 +268,5 @@ def create_app(config: Config) -> FastAPI:
     _add_pages(app, site)
     _add_actions(app, site)
     _add_employer_check(app, site)
+    add_source_pages(app, site)
     return app
