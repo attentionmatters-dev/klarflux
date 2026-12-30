@@ -2,18 +2,20 @@
 
 The run reads posting texts from the sources and keeps none. A posting found
 with its title only has no text to read, so the user pastes it in before
-applying (spec *Hosted app*, behaviour 9).
+applying (spec *Hosted app*, behaviour 9). The employer check is kept per
+employer and reused for 90 days (behaviour 10).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import StringConstraints
 
-from klarflux.models import Record, Text
+from klarflux.models import Record, Text, Url
 from klarflux.storage import InMemoryStorage
 
 MAX_POSTING_TEXT = 40_000
@@ -31,11 +33,42 @@ class PastedText(Record):
     pasted_on: date
 
 
+class Reputation(StrEnum):
+    """What the reviews of an employer say. Information, never a filter (P9)."""
+
+    UNREMARKABLE = "unremarkable"
+    CRITICAL_VOICES = "critical_voices"
+    PREDOMINANTLY_CRITICAL = "predominantly_critical"
+    UNKNOWN = "unknown"
+
+
+class EmployerCheck(Record):
+    """What a web search found about an employer's reputation (ADR-0028)."""
+
+    employer: Text
+    checked_on: date
+    reputation: Reputation
+    summary: Text
+    links: tuple[Url, ...] = ()
+
+
+def employer_key(employer: str) -> str:
+    return " ".join(employer.casefold().split())
+
+
 @dataclass
 class HostedStorage(InMemoryStorage):
     """The storage of one user of the hosted application."""
 
     pasted_texts: list[PastedText] = field(default_factory=list)
+    employer_checks: list[EmployerCheck] = field(default_factory=list)
+
+    def latest_employer_checks(self) -> dict[str, EmployerCheck]:
+        """The check done last per employer, by :func:`employer_key`."""
+        return {employer_key(c.employer): c for c in self.employer_checks}
+
+    def append_employer_checks(self, checks: list[EmployerCheck]) -> None:
+        self.employer_checks.extend(checks)
 
     def pasted_text(self, posting_key: str) -> PastedText | None:
         """The text pasted last for a posting."""
