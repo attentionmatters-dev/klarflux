@@ -228,3 +228,35 @@ def test_the_demo_shows_invented_postings_only() -> None:
     assert "4 offene Stellen" in demo.get("/").text
     assert "Aussortiert" in demo.get("/sorted-out").text
     assert "Vollständig" in demo.get("/runs").text
+
+
+def test_a_posting_with_title_only_asks_for_its_text(client: TestClient) -> None:
+    assert "/postings/text?posting_key=" in client.get("/", headers=ANNA).text
+    page = client.get("/postings/text", params={"posting_key": OTHER}, headers=ANNA)
+    assert page.status_code == 200
+    assert "Owner" in page.text
+
+
+def test_the_pasted_text_is_kept_and_the_posting_is_applied_for(
+    client: TestClient, database: Database
+) -> None:
+    form = {"posting_key": OTHER, "posting_text": "  We are looking for an owner.  "}
+    response = client.post("/postings/text", data=form, headers=FORM, follow_redirects=False)
+    assert response.headers["location"] == "/applications"
+    assert "Owner" in client.get("/applications", headers=ANNA).text
+    anna = database.invited_user("anna@example.com")
+    assert anna is not None
+    pasted = database.load(anna)[0].pasted_text(OTHER)
+    assert pasted is not None
+    assert pasted.text == "We are looking for an owner."
+
+
+def test_an_empty_text_or_an_unknown_posting_is_refused(client: TestClient) -> None:
+    empty = client.post(
+        "/postings/text", data={"posting_key": OTHER, "posting_text": "   "}, headers=FORM
+    )
+    assert empty.status_code == 400
+    unknown = {"posting_key": "https://jobs.example.com/none", "posting_text": "text"}
+    assert client.post("/postings/text", data=unknown, headers=FORM).status_code == 400
+    missing = client.get("/postings/text", params={"posting_key": "nope"}, headers=ANNA)
+    assert missing.status_code == 404
