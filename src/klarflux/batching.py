@@ -109,16 +109,20 @@ def batches(
     max_count: int,
     max_text: int = MAX_BATCH_TEXT,
     without_text: WithoutText | None = None,
+    max_postings: int | None = None,
 ) -> Iterator[tuple[list[Posting], list[str | None]]]:
     """Postings with their texts in batches of at most ``max_count`` postings and
     ``max_text`` characters of text; texts are read only as batches are formed.
 
     With ``without_text``, a posting without text goes there instead of into a batch.
+    ``max_postings`` counts only the postings put into batches.
     """
     batch: list[Posting] = []
     texts: list[str | None] = []
-    size = 0
+    size = taken = 0
     for posting in postings:
+        if max_postings is not None and taken >= max_postings:
+            break
         if len(batch) >= max_count:
             # Close a full batch before reading the next text, so a cost cap hit
             # after this batch fetches no further page.
@@ -135,6 +139,7 @@ def batches(
         batch.append(posting)
         texts.append(text)
         size += length
+        taken += 1
     if batch:
         yield batch, texts
 
@@ -237,6 +242,7 @@ def run_batches[Entry: Numbered](
     max_count: int,
     handle: Handle[Entry],
     without_text: WithoutText | None = None,
+    max_postings: int | None = None,
 ) -> Loop:
     """Send the postings to the model in batches, within the cost cap.
 
@@ -245,7 +251,8 @@ def run_batches[Entry: Numbered](
     cost cap and the run's share of the monthly budget (#23) are checked, so
     no posting text is read once either is reached. Failed
     calls are counted by kind; every batch with postings missing from the
-    answer is counted once as ``<step>-invalid-<kind>``.
+    answer is counted once as ``<step>-invalid-<kind>``. ``max_postings`` limits
+    the postings sent to the model; those without text do not count (#381).
     """
     loop = Loop()
     done = 0
@@ -256,7 +263,8 @@ def run_batches[Entry: Numbered](
         if without_text is not None:
             without_text(posting)
 
-    pending = batches(postings, text_for, max_count, without_text=skip if without_text else None)
+    skipping = skip if without_text else None
+    pending = batches(postings, text_for, max_count, MAX_BATCH_TEXT, skipping, max_postings)
     model: Model | None = None
     while done < len(postings):
         if loop.cost_eur >= max_cost_eur or BUDGET.used_up():
@@ -264,6 +272,7 @@ def run_batches[Entry: Numbered](
             break
         formed = next(pending, None)
         if formed is None:
+            loop.stopped_by_cap = done < len(postings)  # limit reached before the last one
             break
         batch, texts = formed
         done += len(batch)

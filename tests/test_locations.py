@@ -25,6 +25,12 @@ from klarflux.locations import DEFAULT_TERMS, open_to, terms_from_env
         "Worldwide",
         "Remote (worldwide)",
         "Remote, Canada; Remote, Germany",
+        "Fully Remote",
+        "Remote first",
+        "Homeoffice",
+        "Home-Office",
+        "Deutschlandweit",
+        "bundesweit",
     ],
 )
 def test_locations_in_the_region_or_unknown_are_kept(location: str | None) -> None:

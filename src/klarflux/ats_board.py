@@ -31,16 +31,14 @@ from urllib.parse import quote
 from pydantic import ValidationError
 
 from klarflux import settings
-from klarflux.career_sitemap import (
-    MAX_POSTING_TEXT,
-    canonical,
-    exclusion_rules,
-)
+from klarflux.career_sitemap import exclusion_rules
 from klarflux.fetching import DEADLINE, Fetcher, FetchError, TimeLimitReached, UrlFetcher
 from klarflux.locations import DEFAULT_TERMS, open_to, terms_from_env
 from klarflux.models import Posting, Rule, Source, SourceType
+from klarflux.posting_page import MAX_POSTING_TEXT
 from klarflux.rules import contains
 from klarflux.sanitize import clean_text
+from klarflux.sitemap_files import canonical
 from klarflux.storage import Storage
 
 ASHBY_API = "https://api.ashbyhq.com/posting-api/job-board/{board}"

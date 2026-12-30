@@ -28,11 +28,7 @@ from pydantic import ValidationError
 
 from klarflux import settings
 from klarflux.ats_board import BoardStep, _excluded, _plain
-from klarflux.career_sitemap import (
-    DEFAULT_DELAY_SECONDS,
-    canonical,
-    exclusion_rules,
-)
+from klarflux.career_sitemap import DEFAULT_DELAY_SECONDS, exclusion_rules
 from klarflux.fetching import DEADLINE, Fetcher, FetchError, TimeLimitReached, UrlFetcher
 from klarflux.models import (
     Posting,
@@ -43,6 +39,7 @@ from klarflux.models import (
     latest_role_names,
 )
 from klarflux.sanitize import clean_text
+from klarflux.sitemap_files import canonical
 from klarflux.storage import Storage
 
 HIMALAYAS_SEARCH = "https://himalayas.app/jobs/api/search"

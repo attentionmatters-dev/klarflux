@@ -14,8 +14,7 @@ with text since its lookup. A posting classified or checked with its text today
 waits for the next day, since each posting gets at most one such result per day.
 A check without text, which the must-have step writes for every new alert posting,
 does not make it wait: the found text is judged in the same run, before the title
-triage shows the posting (#352). Texts are passed to the model only, never stored
-or logged (P8).
+triage shows the posting (#352). Texts go to the model only (P8).
 """
 
 from __future__ import annotations
@@ -34,6 +33,7 @@ from klarflux.drive_times import stored_nearby
 from klarflux.fetching import DEADLINE, Fetcher, TimeLimitReached, UrlFetcher
 from klarflux.google_drive import Document
 from klarflux.level import senior_technical
+from klarflux.locations import terms_from_env
 from klarflux.models import (
     LOOK_UP_AGAIN_BEFORE,
     AlertLookup,
@@ -169,7 +169,7 @@ def run_step(
         step.errors["alert-lookup-unreadable"] += 1
         return step
     delay = settings.value(env, settings.DELAY_SECONDS)
-    boards = Boards(fetcher or UrlFetcher(delay_seconds=delay))
+    boards = Boards(fetcher or UrlFetcher(delay_seconds=delay), terms_from_env(env))
     new: list[AlertLookup] = []
     texts: dict[str, str] = {}
     due = to_look_up(state)

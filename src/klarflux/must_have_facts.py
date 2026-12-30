@@ -15,7 +15,9 @@ from typing import Annotated, Protocol
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
+from klarflux.languages import language_words
 from klarflux.models import CheckResult, ContractForm, NoGo, NoGoType, Posting
+from klarflux.places import split_places
 from klarflux.rules import contains
 from klarflux.sanitize import clean_text
 
@@ -176,16 +178,12 @@ def _presence(facts: Facts, no_go: NoGo, posting: Posting, nearby: Nearby | None
         if facts.work_mode is WorkMode.ON_SITE and no_go.drive_minutes_on_site is not None:
             minutes = no_go.drive_minutes_on_site
         near = nearby(place, minutes)
-        if near is None and posting.location and place != posting.location:
+        if near is None and posting.location and len(split_places(place)) < 2:
             near = nearby(posting.location, minutes)
         if near is None:
             return Finding(CheckResult.UNCLEAR, "Drive time to the place of presence not known.")
-        if near:
-            return CLEAR
-        return Finding(
-            CheckResult.CONFLICT,
-            f"{mode} more than {minutes} minutes by car from home.",
-        )
+        reason = f"{mode} more than {minutes} minutes by car from home."
+        return CLEAR if near else Finding(CheckResult.CONFLICT, reason)
     return Finding(CheckResult.CONFLICT, f"{mode} outside the home region.")
 
 
@@ -202,8 +200,8 @@ def _sales(facts: Facts, no_go: NoGo, posting: Posting) -> Finding:
 
 
 def _language(facts: Facts, no_go: NoGo, posting: Posting) -> Finding:
-    accepted = {v.casefold() for v in no_go.values}
-    other = [lang for lang in facts.languages_required if lang.casefold() not in accepted]
+    accepted = set().union(*(language_words(value) for value in no_go.values))
+    other = [lang for lang in facts.languages_required if not language_words(lang) & accepted]
     if other:
         return Finding(CheckResult.CONFLICT, f"Requires {', '.join(other)} as a must.")
     return CLEAR

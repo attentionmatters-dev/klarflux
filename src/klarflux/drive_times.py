@@ -19,9 +19,10 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from klarflux import settings
-from klarflux.exclusions import place_key, workplaces
+from klarflux.exclusions import workplaces
 from klarflux.fetching import FetchError
 from klarflux.models import DriveTime, LookupResult, NoGo, NoGoType
+from klarflux.places import place_key, split_places
 from klarflux.route_service import InvalidAnswer, RouteService, ServiceRefused, service_from_env
 from klarflux.rules import contains
 from klarflux.storage import Storage
@@ -103,7 +104,21 @@ class Nearby:
         return _coordinates(row) if row else None
 
     def __call__(self, place: str, minutes: int | None = None) -> bool | None:
+        """True if any named place is near, False only if every one is too far (#381)."""
         limit = minutes or self.limit.minutes
+        places = split_places(place)
+        if len(places) < 2:
+            return self._one(place, limit)
+        # A part after the first that no map knows is a state or a country, not an office.
+        offices = [p for i, p in enumerate(places) if i == 0 or not self._missing(p)]
+        answers = [self._one(p, limit) for p in offices]
+        return True if any(answers) else None if None in answers else False
+
+    def _missing(self, place: str) -> bool:
+        row = self.rows.get(place_key(place))
+        return row is not None and row.result is not LookupResult.FOUND
+
+    def _one(self, place: str, limit: int) -> bool | None:
         key = place_key(place)
         row = self.rows.get(key) or self.rows.get(key.split(",", 1)[0].strip())
         if row is None or row.result is not LookupResult.FOUND:
@@ -185,7 +200,7 @@ class _Lookup:
         return row
 
     def place(self, place: str, home: tuple[float, float]) -> None:
-        there = self.coordinates.get(place_key(place)) or self.service.locate(place)
+        there = self.coordinates.get(place_key(place)) or self.service.locate(place, home)
         self.step.looked_up += 1
         if there is None:
             self.step.not_found += 1

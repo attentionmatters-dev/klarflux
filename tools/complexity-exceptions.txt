@@ -2,8 +2,7 @@
 src/klarflux/alert_texts.py::_judge 14  # split with its next change
 src/klarflux/alerts.py::extract 11  # split with its next change
 src/klarflux/ats_board.py::collect 11  # split with its next change
-src/klarflux/career_sitemap.py::collect 16  # split with its next change
-src/klarflux/must_have_facts.py::_presence 13  # split with its next change
+src/klarflux/must_have_facts.py::_presence 12  # split with its next change
 src/klarflux/remote_board.py::collect 14  # split with its next change
 src/klarflux/sheets.py::ensure_structure 11  # split with its next change
 tools/public_write_guard.py::_invocation 13  # shell parser, shared building block from fruehlux

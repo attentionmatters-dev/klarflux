@@ -9,9 +9,12 @@ module looks for it there, deterministically and without a model call (P4):
   such as GmbH, AG, SE or Inc. removed, words joined with nothing or a hyphen,
   tried against the Ashby, Greenhouse, Lever, Personio and Recruitee board APIs.
   A board that answers with at least one posting is the employer's board for the
-  rest of the run.
+  rest of the run, unless none of its postings fits the alert's place: then it
+  belongs to another company with the same name and is passed over (#381).
 - A posting matches when exactly one board posting has the same normalised
   title: lower case, gender markers such as "(m/w/d)" and punctuation removed.
+  A board posting fits the alert's place if either place is not stated, if they
+  share a place, or if it lies in the candidate's region (#381).
 
 Nothing of the content is logged (P8).
 """
@@ -25,7 +28,10 @@ from datetime import date
 
 from klarflux.ats_board import BoardPosting, read_board
 from klarflux.fetching import Fetcher, FetchError, TimeLimitReached
+from klarflux.locations import DEFAULT_TERMS, open_to
 from klarflux.models import AlertLookup, LookupResult, Posting
+from klarflux.places import names_place, place_key, split_places
+from klarflux.rules import contains
 
 PROVIDERS = ("greenhouse", "ashby", "lever", "personio", "recruitee")
 LEGAL_FORMS = frozenset(
@@ -99,10 +105,11 @@ class Board:
 class Boards:
     """Board API reads of one run: each address and each employer is resolved once."""
 
-    def __init__(self, fetcher: Fetcher) -> None:
+    def __init__(self, fetcher: Fetcher, terms: tuple[str, ...] = DEFAULT_TERMS) -> None:
         self.fetcher = fetcher
+        self.terms = terms
         self._addresses: dict[str, tuple[BoardPosting, ...] | None] = {}
-        self._employers: dict[str, Board | Unreachable | None] = {}
+        self._employers: dict[tuple[str, str], Board | Unreachable | None] = {}
 
     def read(self, address: str) -> tuple[BoardPosting, ...] | None:
         """A board's postings; ``None`` when there is no board with postings at the address.
@@ -124,17 +131,27 @@ class Boards:
             self._addresses[address] = listed or None
         return self._addresses[address]
 
-    def for_employer(self, employer: str) -> Board | None:
-        """The first board that answers for one of the employer's names, or ``None``."""
-        key = " ".join(employer_words(employer))
+    def fits(self, posting: BoardPosting, location: str | None) -> bool:
+        """Whether a board posting can be the alert's posting, judged by its places."""
+        listed = [p for p in (posting.location, *posting.other_locations) if p]
+        if not listed or not location or not names_place(location):
+            return True
+        wanted = {place_key(p) for p in split_places(location)}
+        wanted |= {place_key(p) for p in location.split(",")[:1]}
+        shared = any(contains(place, key) for place in listed for key in wanted if key)
+        return shared or any(open_to(place, self.terms) for place in listed)
+
+    def for_employer(self, employer: str, location: str | None = None) -> Board | None:
+        """The first board with fitting postings for one of the employer's names, or ``None``."""
+        key = (" ".join(employer_words(employer)), location or "")
         if key not in self._employers:
-            self._employers[key] = self._find(employer)
+            self._employers[key] = self._find(employer, location)
         found = self._employers[key]
         if isinstance(found, Unreachable):
             raise found
         return found
 
-    def _find(self, employer: str) -> Board | Unreachable | None:
+    def _find(self, employer: str, location: str | None) -> Board | Unreachable | None:
         unclear: Unreachable | None = None
         for slug in slugs(employer):
             for provider in PROVIDERS:
@@ -144,8 +161,9 @@ class Boards:
                 except Unreachable as failure:
                     unclear = failure
                     continue
-                if listed:
-                    return Board(address, listed)
+                here = tuple(p for p in listed or () if self.fits(p, location))
+                if here:
+                    return Board(address, here)
         return unclear
 
 
@@ -164,7 +182,7 @@ def look_up(boards: Boards, posting: Posting, today: date) -> tuple[AlertLookup,
     Raises ``Unreachable`` or ``TimeLimitReached``; nothing is recorded then.
     """
     employer, title = employer_and_title(posting)
-    board = boards.for_employer(employer)
+    board = boards.for_employer(employer, posting.location)
     if board is None:
         lookup = AlertLookup(
             posting_key=posting.posting_key, looked_up_on=today, result=LookupResult.NO_BOARD

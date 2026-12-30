@@ -122,7 +122,7 @@ def judge(location: str | None = "Musterstadt", **values: Any) -> tuple[str, tup
         ({"work_mode": "remote", "residence_abroad_required": True}, ("conflict", ("presence",))),
         ({"workplace": "Fernland"}, ("conflict", ("region",))),
         ({"sales_core": True}, ("conflict", ("sales",))),
-        ({"languages_required": ["German", "english"]}, ("clear", ())),
+        ({"languages_required": ["German (C1)", "Business English", "Deutsch"]}, ("clear", ())),
         ({"languages_required": ["French"]}, ("conflict", ("language",))),
         ({"contract": "freelance"}, ("conflict", ("contract",))),
         ({"part_time": True}, ("conflict", ("contract",))),
