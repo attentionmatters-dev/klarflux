@@ -159,6 +159,10 @@ def test_private_writes_and_reads_pass(command: str) -> None:
         'gh issue create -R attentionmatters-dev/fruehlux --body "$(cat body.md)"',
         "cat body.md | gh issue create -R attentionmatters-dev/fruehlux --body-file -",
         "gh issue create -R attentionmatters-dev/fruehlux --body-file - < body.md",
+        'gh issue create -R attentionmatters-dev/fruehlux --body "$(cat "body.md")"',
+        "gh issue create -R attentionmatters-dev/fruehlux --body \"$(cat -- 'body.md')\"",
+        'gh issue create -R attentionmatters-dev/fruehlux --body "$(cat /dev/null body.md)"',
+        'gh issue create -R attentionmatters-dev/fruehlux --body-file - < "body.md"',
         "git commit -F body.md",
     ],
 )
@@ -174,10 +178,35 @@ def test_relative_file_is_read(folder: Path, send: str) -> None:
     assert guard.decide(in_cwd) is None
 
 
-def test_unreadable_file_asks(folder: Path) -> None:
-    event = bash(f"gh pr create -R {PUBLIC} --body-file {folder}/missing.md")
-    result = guard.decide(event)
+@pytest.mark.parametrize(
+    "send",
+    [
+        f"gh pr create -R {PUBLIC} --body-file missing.md",
+        f'gh pr create -R {PUBLIC} --body "$(cat "$DIR/body.md")"',
+        f'gh pr create -R {PUBLIC} --body "$(< missing.md)"',
+        f"cat missing.md | gh pr create -R {PUBLIC} --body-file -",
+        f"cat missing.md | sed 1d | gh pr create -R {PUBLIC} --body-file -",
+        f"gh pr create -R {PUBLIC} --body-file - < missing.md",
+        f"gh api repos/{PUBLIC}/issues -F body=@- < missing.md",
+    ],
+)
+def test_unreadable_file_asks(folder: Path, send: str) -> None:
+    result = guard.decide({**bash(send), "cwd": str(folder)})
+    assert result is not None
     assert guard.UNREADABLE in result["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"gh pr create -R {PUBLIC} --body 'One<br>two, a cat sat; see `cat gone.md`'",
+        f"cat gone.md; gh pr create -R {PUBLIC} --body x",
+        f"cat gone.md 2>/dev/null || true\ngh pr create -R {PUBLIC} --body x",
+        f"gh pr create -R {PUBLIC} --body x && cat gone.md",
+    ],
+)
+def test_words_that_look_like_a_file_do_not_ask(command: str) -> None:
+    assert guard.decide(bash(command)) is None
 
 
 @pytest.mark.parametrize(("text", "asks"), [(f"It's {SECRET}", True), ("It's a link", False)])
