@@ -40,8 +40,7 @@ from klarflux.level import LEVEL_REASON, WAITING_REASON, forward_deployed, senio
 from klarflux.models import CheckResult, MustHaveCheck, NoGo, NoGoType, Posting, SortedOutItem
 from klarflux.must_have import NOT_STATED
 from klarflux.must_have_facts import Facts, Nearby, WorkMode, compare
-from klarflux.places import listing_place, names_place, split_places
-from klarflux.places import place_key as place_key
+from klarflux.places import listing_place, names_place, place_key, split_places
 
 
 class Exclusion(StrEnum):

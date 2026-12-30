@@ -43,10 +43,10 @@ def post(number: int, source: str = TEXT_SOURCE, found_on: date = DAY) -> Postin
     return posting(posting_key=url, url=url, source_id=source, found_on=found_on)
 
 
-def fit(number: int, value: str = "fits") -> RoleFitResult:
+def fit(number: int, value: str = "fits", day: date = DAY) -> RoleFitResult:
     return RoleFitResult(
         posting_key=f"https://jobs.example.com/{number}",
-        classified_on=DAY,
+        classified_on=day,
         fit=RoleFit(value),
         reason="Synthetic reason.",
         model="synthetic-model",
@@ -241,7 +241,7 @@ def precision_of(verdicts: list[PostingVerdict], source: str = TEXT_SOURCE) -> D
     """Precision with one posting per verdict."""
     numbers = range(1, len(verdicts) + 1)
     postings = [post(n, source=source) for n in numbers]
-    fits = [fit(n) for n in numbers]
+    fits = [fit(n, day=START) for n in numbers]
     return compute(postings, fits, verdicts, [], [], TEXTS, 0, RUN_AT).precision
 
 
@@ -266,6 +266,11 @@ def test_the_window_moves_on_with_every_shortlist() -> None:
     assert precision_of(verdicts) == Decimal("0.95")  # 19 of 20, the first day still counts
     verdicts.append(decided(SHORTLISTS + 1, Decision.APPLY, START + timedelta(days=SHORTLISTS)))
     assert precision_of(verdicts) == Decimal(1)
+
+
+def test_a_decision_made_before_the_text_was_judged_is_from_the_triage() -> None:
+    early = decided(1, Decision.APPLY, START - timedelta(days=1))
+    assert precision_of([early]) is None
 
 
 def test_precision_ignores_the_title_triage_and_postings_without_text() -> None:

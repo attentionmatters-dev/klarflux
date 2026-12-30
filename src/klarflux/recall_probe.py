@@ -35,7 +35,7 @@ from pydantic import ValidationError
 from klarflux.google_drive import Document
 from klarflux.models import RecallProbe, RecallResult
 from klarflux.recall_causes import Line, assign, build_context
-from klarflux.recall_measures import evaluate
+from klarflux.recall_measures import TOUCHPOINT, evaluate
 from klarflux.sorted_out_sample import SampleResult, is_sample_line, new_rows
 from klarflux.sorted_out_sample import parse as parse_sample
 from klarflux.storage import Storage, probe_identity
@@ -148,7 +148,9 @@ def take_over(storage: Storage, lines: Iterable[Line], today: date) -> RecallSte
         new.append(to_probe(line, today, *assigned))
     storage.append_recall_probes(new)
     step.taken_over = len(new)
-    dates = {p.probed_on for p in new}
+    # Also dates whose measures an earlier run could not write (#383).
+    measured = {r.period_end for r in storage.evaluations() if r.touchpoint == TOUCHPOINT}
+    dates = {p.probed_on for p in new} | ({p.probed_on for p in stored} - measured)
     rows = evaluate([*stored, *new], dates, waiting_dates, storage.recall_places(), today)
     storage.append_evaluations(rows)
     step.evaluation_rows = len(rows)

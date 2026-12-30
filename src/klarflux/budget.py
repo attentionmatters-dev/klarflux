@@ -22,22 +22,43 @@ WARN_SHARE = Decimal("0.8")
 CAP_REACHED = "budget-cap-reached"
 
 
+THINKING_TOKENS = 900
+"""Room per posting for the model's thinking, which counts against ``max_tokens``: a
+role fit batch of 14 used 8,000 tokens for answers of about 60 each (2026-12-17)."""
+
+MAX_FAILED_CALLS = 3
+"""Failed calls in a row after which a step stops: a call may take five minutes to
+fail, and the job ends after thirty (#383)."""
+
+
+def answer_limit(count: int, size: int) -> int:
+    """Output limit for ``count`` answers of ``size`` tokens, with room for thinking.
+
+    Only the tokens written are paid; a cut-off answer loses the postings after the cut.
+    """
+    return count * (THINKING_TOKENS + size)
+
+
 @dataclass
 class SharedBudget:
     """What the AI steps of one run may still spend together; unlimited until started."""
 
     remaining: Decimal | None = None
     spent: Decimal = Decimal(0)
+    failed_in_a_row: int = 0
+    """Failed model calls since the last answer, over all steps of the run."""
 
     def start(self, remaining: Decimal) -> None:
+        self.stop()
         self.remaining = remaining
-        self.spent = Decimal(0)
 
     def stop(self) -> None:
         self.remaining = None
         self.spent = Decimal(0)
+        self.failed_in_a_row = 0
 
     def add(self, cost: Decimal) -> None:
+        self.failed_in_a_row = 0
         self.spent += cost
 
     def used_up(self) -> bool:

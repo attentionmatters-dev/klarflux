@@ -258,7 +258,7 @@ def test_step_reads_texts_only_for_career_sitemap_postings() -> None:
         url="https://careers.example.com/jobs/1",
         source_id="example-careers",
     )
-    from_alert = posting()
+    from_alert = posting(found_on=TODAY)
     missing_text = posting(
         posting_key="https://careers.example.com/jobs/2",
         url="https://careers.example.com/jobs/2",

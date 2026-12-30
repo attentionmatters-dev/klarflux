@@ -30,6 +30,8 @@ from pydantic import ValidationError
 
 from klarflux.ai import Model, Prices
 from klarflux.batching import Call, TextFor, parse_answers, posting_blocks, run_batches
+from klarflux.budget import answer_limit
+from klarflux.fetching import DEADLINE
 from klarflux.models import (
     CheckResult,
     MustHaveCheck,
@@ -44,12 +46,9 @@ NOT_STATED = "not_stated"
 """Work mode of a checked text that names none (#308)."""
 PROMPT_VERSION = 2
 BATCH_SIZE = 10
-TOKENS_PER_ANSWER = 800
-"""Room for the facts of one posting: about 300 tokens as compact JSON and up to
-about 600 when the model indents every field, with headroom (#212)."""
-MAX_TOKENS = BATCH_SIZE * TOKENS_PER_ANSWER
-"""A cut-off answer cannot be parsed and loses the whole batch, so the limit leaves
-room for every posting; only the tokens written are paid."""
+MAX_TOKENS = answer_limit(BATCH_SIZE, 600)
+"""The facts of one posting take about 300 tokens as compact JSON and up to about 600
+when the model indents every field (#212)."""
 
 NO_TEXT_REASON = "No posting text could be read; not checked."
 
@@ -168,6 +167,8 @@ def check(
         return given.verdict if given else None
 
     def unclear(posting: Posting) -> None:
+        if DEADLINE.expired():
+            return  # not read rather than without text: due again in the next run (#383)
         outcome.without_text += 1
         outcome.results.append(
             MustHaveCheck(

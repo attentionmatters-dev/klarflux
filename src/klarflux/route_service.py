@@ -11,7 +11,7 @@ import json
 from collections.abc import Mapping
 from urllib.parse import urlencode
 
-from klarflux.fetching import Deadline, Fetcher, FetchError, UrlFetcher
+from klarflux.fetching import Fetcher, FetchError, UrlFetcher
 
 API_KEY = "KLARFLUX_ORS_API_KEY"
 GEOCODE_URL = "https://api.heigit.org/pelias/v1/search"
@@ -104,6 +104,5 @@ def service_from_env(env: Mapping[str, str]) -> RouteService | None:
     fetcher = UrlFetcher(
         delay_seconds=REQUEST_DELAY_SECONDS,
         headers={"Authorization": key, "Accept": ACCEPT},
-        deadline=Deadline(),
     )
     return RouteService(fetcher)

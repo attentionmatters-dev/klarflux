@@ -19,7 +19,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from pydantic import BaseModel
@@ -28,6 +28,7 @@ from klarflux import settings
 from klarflux.ai import Model, Prices
 from klarflux.batching import Call, TextFor, run_batches, text_reader_for
 from klarflux.batching import parse_answers as parse_entries
+from klarflux.budget import answer_limit
 from klarflux.google_drive import Document
 from klarflux.models import (
     APPLY_DECISIONS,
@@ -40,10 +41,13 @@ from klarflux.models import (
 from klarflux.role_fit import build_prompt
 from klarflux.sanitize import clean_text
 from klarflux.storage import Storage
+from klarflux.title_triage import Texts
 
 PROMPT_VERSION = 2
 BATCH_SIZE = 10
-MAX_TOKENS = 2000
+MAX_TOKENS = answer_limit(BATCH_SIZE, 100)
+TEXT_TRY_DAYS = 3
+"""Days a text that could not be read is tried again before the posting is assessed without."""
 
 SYSTEM = """You support a job search. You receive a candidate's role profile and a
 numbered list of job postings the candidate has decided to apply to, each with
@@ -141,6 +145,18 @@ def assess(
     return outcome
 
 
+def _text_awaited(storage: Storage, text_for: TextFor, today: date) -> Callable[[Posting], bool]:
+    """Whether a posting's source delivers texts but this one could not be read yet (#383)."""
+    texts = Texts.read(storage)
+    decided = latest_verdicts(storage.verdicts())
+
+    def awaited(posting: Posting) -> bool:
+        recent = today - decided[posting.posting_key].given_on < timedelta(days=TEXT_TRY_DAYS)
+        return recent and texts.delivers_text(posting) and not text_for(posting)
+
+    return awaited
+
+
 def to_assess(storage: Storage) -> list[Posting]:
     """Postings to apply to without a work model assessment, newest first."""
     decided = latest_verdicts(storage.verdicts())
@@ -194,6 +210,9 @@ def run_step(
     if not document.text.strip():
         return step
     text_for = text_reader_for(storage, text_reader) if text_reader else None
+    if text_for is not None:
+        awaited = _text_awaited(storage, text_for, today)
+        todo = [p for p in todo if not awaited(p)]
     outcome = assess(
         todo,
         document.text,

@@ -41,7 +41,9 @@ from klarflux import settings
 from klarflux.ai import Model, Prices
 from klarflux.batching import Call, TextFor, posting_blocks, run_batches, text_reader_for
 from klarflux.batching import parse_answers as parse_entries
+from klarflux.budget import answer_limit
 from klarflux.google_drive import Document
+from klarflux.inbox_records import ROLE_NAMES
 from klarflux.models import (
     APPLY_DECISIONS,
     AlertSuggestion,
@@ -60,7 +62,7 @@ from klarflux.storage import Storage
 
 PROMPT_VERSION = 3
 BATCH_SIZE = 10
-MAX_TOKENS = 2000
+MAX_TOKENS = answer_limit(BATCH_SIZE, 100)
 FIELDS = {"name", "origin", "status", "example_posting_key", "reason", "added_on"}
 
 SYSTEM = """You support a job search. You receive the list of role names a
@@ -344,12 +346,7 @@ def _take_over(
         step.errors["role-name-inbox-unreadable"] += 1
         return
     entries, invalid = parse_inbox(document.text, storage.known_posting_keys(), today)
-    stored = {e.identity() for e in storage.role_names()}
-    new: list[RoleName] = []
-    for entry in entries:
-        if entry.identity() not in stored:
-            stored.add(entry.identity())
-            new.append(entry)
+    new = ROLE_NAMES.new(entries, storage.role_names())
     storage.append_role_names(new)
     step.taken_over = len(new)
     step.invalid = invalid

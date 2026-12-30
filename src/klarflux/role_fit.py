@@ -34,6 +34,7 @@ from klarflux.ai import Model, ModelError, Prices
 from klarflux.batching import Call, TextFor, posting_blocks, run_batches, text_reader_for
 from klarflux.batching import batches as form_batches
 from klarflux.batching import parse_answers as parse_entries
+from klarflux.budget import answer_limit
 from klarflux.google_drive import Document
 from klarflux.locations import open_to, terms_from_env
 from klarflux.models import (
@@ -63,15 +64,7 @@ section, a missing core requirement stated in the posting text is *does not fit*
 and a posting without text is never *fits* (#215). Version 4 restored the prompt
 of version 2; version 3 asked for a priority and turned whole batches invalid (#125)."""
 BATCH_SIZE = 20
-TOKENS_PER_ANSWER = 1000
-"""Room for one answer, including the model's thinking: the default model thinks
-before it answers, and thinking counts against ``max_tokens``. The answer itself
-is about 60 tokens as compact JSON. With prompt version 8, a batch of 14 used all
-8,000 tokens for 2,454 characters of answer (``role_fit.invalid_batch``,
-2026-12-17), so 400 per answer cut batches off. With 200, batches were cut off
-in rc.2. Only the tokens written are paid."""
-MAX_TOKENS = BATCH_SIZE * TOKENS_PER_ANSWER
-"""Only the tokens written are paid; a cut-off answer loses the postings after the cut."""
+MAX_TOKENS = answer_limit(BATCH_SIZE, 100)
 
 SYSTEM = """You support a job search. You receive a candidate's profile and a
 numbered list of job postings, each with title, employer and location. Some
@@ -331,10 +324,14 @@ def run_step(
     try:
         texts = Texts(text_sources(storage.active_sources()))
     except Exception:
-        texts = Texts()
+        step.errors["role-fit-unreadable"] += 1
+        return step
     candidates = [p for p in unfiltered if texts.delivers_text(p)]
+    # Only today's: old ones never get a role fit and would silence the health check.
     step.without_text = sum(
-        1 for p in unfiltered if not texts.delivers_text(p) and p.posting_key not in classified
+        1
+        for p in unfiltered
+        if p.found_on >= today and not texts.delivers_text(p) and p.posting_key not in classified
     )
     try:
         unreadable = without_text(storage.must_have_checks())

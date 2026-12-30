@@ -87,28 +87,30 @@ class Figures:
 
 def judged_from_text(
     postings: Iterable[Posting], role_fits: Iterable[RoleFitResult], texts: Texts
-) -> set[str]:
-    """Postings with at least one valid role fit judged from a text."""
+) -> dict[str, date]:
+    """Postings with a valid role fit judged from a text, and the day of the first one."""
     by_key = {p.posting_key: p for p in postings}
-    return {
-        fit.posting_key
-        for fit in role_fits
-        if fit.valid
-        and fit.posting_key in by_key
-        and not texts.from_title(by_key[fit.posting_key], fit)
-    }
+    first: dict[str, date] = {}
+    for fit in role_fits:
+        posting = by_key.get(fit.posting_key)
+        if fit.valid and posting is not None and not texts.from_title(posting, fit):
+            day = first.get(fit.posting_key, fit.classified_on)
+            first[fit.posting_key] = min(day, fit.classified_on)
+    return first
 
 
-def precision(verdicts: Sequence[PostingVerdict], judged: set[str]) -> Decimal | None:
+def precision(verdicts: Sequence[PostingVerdict], judged: Mapping[str, date]) -> Decimal | None:
     """Share of decided shortlist postings the candidate decided to apply to, in whole percent.
 
     The latest verdict of a posting counts. Kept postings the candidate wants to
-    read or ask about first are not decided yet.
+    read or ask about first are not decided yet. A decision made before the posting
+    was judged from a text was made in the title triage and does not count (#383).
     """
     decided = [
         verdict
         for key, verdict in latest_verdicts(verdicts).items()
         if key in judged
+        and judged[key] <= verdict.given_on
         and not is_triage_dismissal(verdict.reason)
         and (verdict.verdict is Verdict.DISMISS or verdict.decision in APPLY_DECISIONS)
     ]
@@ -119,7 +121,7 @@ def precision(verdicts: Sequence[PostingVerdict], judged: set[str]) -> Decimal |
     return None if share is None else round(share, 2)
 
 
-def kept_count(verdicts: Sequence[PostingVerdict], judged: set[str]) -> int:
+def kept_count(verdicts: Sequence[PostingVerdict], judged: Mapping[str, date]) -> int:
     """Postings judged from text whose latest verdict is *keep*, since the start."""
     return sum(
         key in judged and verdict.verdict is Verdict.KEEP

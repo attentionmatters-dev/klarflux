@@ -18,12 +18,12 @@ from klarflux.drive_times import (
     presence_limit,
     run_step,
     stored_nearby,
-    too_far,
 )
-from klarflux.exclusions import location_conflict, place_key, workplaces
+from klarflux.exclusions import location_conflict, workplaces
 from klarflux.fetching import FetchError
 from klarflux.models import CheckResult, DriveTime, LookupResult, NoGo
 from klarflux.must_have_facts import Facts, WorkMode, compare
+from klarflux.places import place_key, too_far
 from klarflux.route_service import (
     GEOCODE_URL,
     ROUTE_URL,
