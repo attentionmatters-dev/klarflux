@@ -31,6 +31,12 @@ from urllib.parse import quote
 from pydantic import ValidationError
 
 from klarflux import settings
+from klarflux.board_places import (
+    ashby_locations,
+    further_places,
+    lever_locations,
+    recruitee_locations,
+)
 from klarflux.career_sitemap import exclusion_rules
 from klarflux.fetching import DEADLINE, Fetcher, FetchError, TimeLimitReached, UrlFetcher
 from klarflux.locations import DEFAULT_TERMS, open_to, terms_from_env
@@ -75,37 +81,6 @@ def _date(value: object) -> date | None:
         return None
 
 
-def _located(value: object, workplace: str | None) -> str | None:
-    """A place with the work model the board names, or ``None`` without either."""
-    location = clean_text(value) if isinstance(value, str) else ""
-    if workplace and workplace not in location:
-        location = f"{location} ({workplace})" if location else workplace
-    return location or None
-
-
-def _others(values: object, workplace: str | None, first: str | None) -> tuple[str, ...]:
-    """The further places of a posting, each once and without the first one."""
-    found = [
-        place
-        for value in (values if isinstance(values, list) else [])
-        if isinstance(value, str) and value.strip() and (place := _located(value, workplace))
-    ]
-    return tuple(place for place in dict.fromkeys(found) if place != first)
-
-
-def _ashby_locations(job: Mapping[str, object]) -> tuple[str | None, tuple[str, ...]]:
-    kind = job.get("workplaceType")
-    workplace = str(kind) if kind in ("Remote", "Hybrid") else None
-    first = _located(job.get("location"), workplace)
-    listed = job.get("secondaryLocations")
-    others = [
-        entry.get("location")
-        for entry in (listed if isinstance(listed, list) else [])
-        if isinstance(entry, dict)
-    ]
-    return first, _others(others, workplace, first)
-
-
 def parse_ashby(body: bytes) -> list[BoardPosting]:
     """Listed postings of an Ashby job board; raises ValueError on an unexpected reply."""
     document = json.loads(body)
@@ -120,7 +95,7 @@ def parse_ashby(body: bytes) -> list[BoardPosting]:
         if not isinstance(url, str) or not isinstance(title, str) or not title.strip():
             continue
         text = job.get("descriptionPlain")
-        location, others = _ashby_locations(job)
+        location, others = ashby_locations(job)
         postings.append(
             BoardPosting(
                 url=canonical(url),
@@ -168,14 +143,6 @@ def parse_greenhouse(body: bytes) -> list[BoardPosting]:
     return postings
 
 
-def _lever_locations(job: Mapping[str, object]) -> tuple[str | None, tuple[str, ...]]:
-    listed = job.get("categories")
-    categories = listed if isinstance(listed, dict) else {}
-    workplace = {"remote": "Remote", "hybrid": "Hybrid"}.get(str(job.get("workplaceType")))
-    first = _located(categories.get("location"), workplace)
-    return first, _others(categories.get("allLocations"), workplace, first)
-
-
 def _lever_date(value: object) -> date | None:
     if not isinstance(value, int | float) or isinstance(value, bool):
         return None
@@ -204,7 +171,7 @@ def parse_lever(body: bytes) -> list[BoardPosting]:
         # Last, since the text is cut: benefits and legal notes, not requirements.
         parts.append(job.get("additionalPlain"))
         text = " ".join(p for p in parts if isinstance(p, str) and p.strip())
-        location, others = _lever_locations(job)
+        location, others = lever_locations(job)
         postings.append(
             BoardPosting(
                 url=canonical(url),
@@ -238,6 +205,7 @@ def parse_personio(body: bytes, jobs_url: str = "") -> list[BoardPosting]:
             continue
         parts = [_plain(d.findtext("value") or "") for d in job.iter("jobDescription")]
         office = clean_text(job.findtext("office") or "") or None
+        further = [entry.text for entry in job.iterfind("additionalOffices/office")]
         postings.append(
             BoardPosting(
                 url=f"{jobs_url}{number.strip()}",
@@ -245,6 +213,7 @@ def parse_personio(body: bytes, jobs_url: str = "") -> list[BoardPosting]:
                 location=office,
                 published_on=_date(job.findtext("createdAt")),
                 text=clean_text(" ".join(p for p in parts if p), MAX_POSTING_TEXT),
+                other_locations=further_places(further, None, office),
             )
         )
     return postings
@@ -265,14 +234,15 @@ def parse_recruitee(body: bytes) -> list[BoardPosting]:
             continue
         parts = [offer.get("description"), offer.get("requirements")]
         text = " ".join(_plain(p) for p in parts if isinstance(p, str))
-        place = offer.get("location")
+        location, others = recruitee_locations(offer)
         postings.append(
             BoardPosting(
                 url=canonical(url),
                 title=clean_text(title),
-                location=clean_text(place) or None if isinstance(place, str) else None,
+                location=location,
                 published_on=_date(offer.get("published_at")),
                 text=clean_text(text, MAX_POSTING_TEXT),
+                other_locations=others,
             )
         )
     return postings

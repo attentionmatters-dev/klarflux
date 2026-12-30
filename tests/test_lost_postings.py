@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from klarflux.ats_board import _place, parse_greenhouse, parse_personio, parse_recruitee
 from klarflux.career_sitemap import NOTICE_NOT_COVERED
 from klarflux.career_sitemap import collect as collect_pages
 from klarflux.drive_times import look_up, presence_limit
@@ -210,3 +211,40 @@ def test_pages_that_are_gone_do_not_use_up_the_role_fit_limit() -> None:
     step = judge_fit(store, DAY, env, lambda _: fit.document(), lambda: FakeModel(), reader)
     assert store.role_fit_keys() == {items[0].posting_key}
     assert (step.without_text, step.notices) == (2, [])
+
+
+# Further places a job board lists beside the first one
+
+
+def test_personio_and_recruitee_postings_keep_their_further_places() -> None:
+    feed = (
+        b"<workzag-jobs><position><id>1</id><name>Architect</name><office>Wien</office>"
+        b"<additionalOffices><office>Berlin</office><office>Wien</office></additionalOffices>"
+        b"</position></workzag-jobs>"
+    )
+    offer = {
+        "title": "Architect",
+        "careers_url": "https://example.recruitee.com/o/architect",
+        "location": "Wien, Wien, Austria",
+        "locations": [
+            {"city": "Wien", "state": "Wien", "country": "Austria"},
+            {"city": "Berlin", "state": None, "country": "Germany"},
+        ],
+    }
+    (personio,) = parse_personio(feed)
+    (recruitee,) = parse_recruitee(json.dumps({"offers": [offer]}).encode())
+    assert (personio.location, personio.other_locations) == ("Wien", ("Berlin",))
+    assert recruitee.other_locations == ("Berlin, Germany",)
+    assert _place(personio, ("berlin",)) == (True, "Berlin")
+    assert _place(recruitee, ("berlin",)) == (True, "Berlin, Germany")
+
+
+def test_greenhouse_names_all_places_in_one_text() -> None:
+    job = {
+        "title": "Architect",
+        "absolute_url": "https://boards.greenhouse.io/example/jobs/1",
+        "location": {"name": "Wien; Berlin"},
+    }
+    (found,) = parse_greenhouse(json.dumps({"jobs": [job]}).encode())
+    assert _place(found, ("berlin",))[0]
+    assert not _place(found, ("hamburg",))[0]
