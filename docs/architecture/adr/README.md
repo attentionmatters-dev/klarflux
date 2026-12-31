@@ -49,5 +49,5 @@ New records: copy [`template.md`](template.md), use the next free number, and su
 | [0035](0035-field-evaluation-of-ai-touchpoints.md) | Field evaluation of every AI touchpoint every 14 days | Accepted |
 | [0036](0036-candidate-run-editor-step-with-chatgpt.md) | Candidate-run editor step with ChatGPT for application documents | Proposed |
 | [0037](0037-three-runs-a-day.md) | Three runs a day | Accepted |
-| [0038](0038-hosted-app-keeps-records-in-a-database.md) | The hosted app keeps its records in a database | Proposed |
-| [0039](0039-hosted-app-runs-on-fruehlux.md) | The hosted app runs on fruehlux | Proposed |
+| [0038](0038-hosted-app-keeps-records-in-a-database.md) | The hosted app keeps its records in a database | Accepted |
+| [0039](0039-hosted-app-runs-on-fruehlux.md) | The hosted app runs on fruehlux | Accepted |

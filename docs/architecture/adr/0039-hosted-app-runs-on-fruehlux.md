@@ -1,6 +1,6 @@
 # ADR-0039: The hosted app runs on fruehlux
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-31, #403)
 - **Date:** 2026-12-31
 
 ## Context
