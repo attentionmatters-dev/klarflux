@@ -1,6 +1,6 @@
 # ADR-0038: The hosted app keeps its records in a database
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-31, #403)
 - **Date:** 2026-12-31
 
 ## Context
