@@ -120,6 +120,14 @@ class Database:
             ).scalar()
         return None if found is None else int(found)
 
+    def invited_users(self) -> list[int]:
+        """Every user with a valid invitation, oldest first."""
+        with self.engine.connect() as connection:
+            rows = connection.execute(
+                select(users.c.user_id).where(users.c.invited).order_by(users.c.user_id)
+            )
+            return [int(user_id) for user_id in rows.scalars()]
+
     def delete_user(self, user_id: int) -> None:
         """Remove a user with all their records."""
         with self.engine.begin() as connection:
