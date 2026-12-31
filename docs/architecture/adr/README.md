@@ -2,7 +2,7 @@
 
 - **Purpose:** Index of the architecture decision records and how to write one.
 - **Status:** Current
-- **Date:** 2026-12-16 (last change)
+- **Date:** 2026-12-31 (last change)
 
 We record significant decisions using a short form of [MADR](https://adr.github.io/madr/). Each record states the context, the decision, and its consequences. Records are immutable in content once accepted; a changed decision gets a new record that supersedes the old one. When a referenced document moves, only paths and links in a record are corrected.
 
@@ -49,3 +49,5 @@ New records: copy [`template.md`](template.md), use the next free number, and su
 | [0035](0035-field-evaluation-of-ai-touchpoints.md) | Field evaluation of every AI touchpoint every 14 days | Accepted |
 | [0036](0036-candidate-run-editor-step-with-chatgpt.md) | Candidate-run editor step with ChatGPT for application documents | Proposed |
 | [0037](0037-three-runs-a-day.md) | Three runs a day | Accepted |
+| [0038](0038-hosted-app-keeps-records-in-a-database.md) | The hosted app keeps its records in a database | Proposed |
+| [0039](0039-hosted-app-runs-on-fruehlux.md) | The hosted app runs on fruehlux | Proposed |
