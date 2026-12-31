@@ -50,7 +50,8 @@ jobs:
             sleep 1
           done
           curl -fsS http://localhost:8000/healthz
-          curl -fsS http://localhost:8000/version | grep -q "$GITHUB_SHA"
+          version=$(curl -fsS http://localhost:8000/version)
+          test "$version" = "{\"version\":\"$GITHUB_SHA\"}"
           status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/)
           test "$status" = 403  # no verified address
           status=$(curl -s -o /dev/null -w '%{http_code}' \
