@@ -107,4 +107,3 @@ def test_an_empty_profile_says_so(database: Database) -> None:  # noqa: F811
     client = TestClient(create_app(Config(database, today=lambda: TODAY)))
     page = client.get("/profile", headers=ANNA).text
     assert "Noch keine Rolle festgelegt." in page
-    assert "Noch keine Grenzen festgelegt." in page

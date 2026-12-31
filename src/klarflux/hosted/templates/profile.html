@@ -46,12 +46,24 @@
 </article>
 <article class="card">
 <h2>Deine Grenzen</h2>
-{% if profile.limits %}
+<p>Stellen, die eine Grenze verletzen, sortiert klarflux aus. Ein leeres Feld heißt: keine Grenze.</p>
+<form method="post" action="/profile/limits">
+<label>Wohnort
+<input type="text" name="home" maxlength="120" value="{{ limits.home or '' }}" autocomplete="off"></label>
+<label>Fahrt ins Büro höchstens (Minuten)
+<input type="text" inputmode="numeric" name="drive_minutes" maxlength="3" value="{{ limits.drive_minutes or '' }}"></label>
+<label>Reisen höchstens (Prozent der Arbeitszeit)
+<input type="text" inputmode="numeric" name="travel" maxlength="3" value="{{ limits.travel or '' }}"></label>
+<label>Gehalt mindestens (Euro im Jahr)
+<input type="text" inputmode="numeric" name="salary" maxlength="9" value="{{ limits.salary or '' }}"></label>
+<div class="actions"><button class="primary">Speichern</button></div>
+</form>
+{% set other = profile.limits | rejectattr("no_go_id", "in", ["app-salary", "app-travel", "app-presence"]) | list %}
+{% if other %}
+<h2>Weitere Grenzen</h2>
 <ul>
-{% for l in profile.limits %}<li>{{ l.statement }}</li>{% endfor %}
+{% for l in other %}<li>{{ l.statement }}</li>{% endfor %}
 </ul>
-{% else %}
-<p>Noch keine Grenzen festgelegt.</p>
 {% endif %}
 </article>
 {% endblock %}
