@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING, Annotated
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from klarflux.hosted import profile
+from klarflux.hosted import limits, profile
+from klarflux.hosted.limit_pages import add_limit_pages
 
 if TYPE_CHECKING:
     from klarflux.hosted.web import Site
@@ -13,10 +14,11 @@ if TYPE_CHECKING:
 
 def add_profile_pages(app: FastAPI, site: "Site") -> None:
     today = site.config.today
+    add_limit_pages(app, site)
 
     @app.get("/profile", response_class=HTMLResponse)
     def search_profile(request: Request) -> HTMLResponse:
-        return site.page(request, "profile", profile=profile.search_profile)
+        return site.page(request, "profile", profile=profile.search_profile, limits=limits.current)
 
     @app.post("/profile/roles/decision")
     def decide(
