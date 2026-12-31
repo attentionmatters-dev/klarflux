@@ -69,11 +69,6 @@ def render(
         ("Sorted out: location", str(run.location_excluded)),
         ("Waiting for posting text (forward deployed)", str(run.waiting_for_text)),
         ("Open copies merged", str(run.copies_merged)),
-        ("Dismissed copies left out: same link", str(run.copies_dismissed_by_link)),
-        (
-            "Dismissed copies left out: same employer and title",
-            str(run.copies_dismissed_by_title),
-        ),
         ("Silent sources", str(run.silent_sources)),
         ("Failed sources", str(run.failed_sources)),
         ("Alert findings recorded", str(run.alert_findings_recorded)),
@@ -81,7 +76,6 @@ def render(
         ("Must-have checked", str(run.must_have_checked)),
         ("Must-have conflicts", str(run.must_have_conflicts)),
         ("Must-have without posting text", str(run.must_have_without_text)),
-        ("Validation: kept postings with conflict (must be 0)", str(run.validation_kept_conflict)),
     ]
     if run.verdict_lines_invalid:
         rows.append(("Verdict lines invalid", str(run.verdict_lines_invalid)))
