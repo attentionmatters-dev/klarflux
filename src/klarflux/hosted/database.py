@@ -15,7 +15,7 @@ version number: the second one to save fails and has to load again.
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import Any, get_args, get_type_hints
 
@@ -119,6 +119,16 @@ class Database:
                 )
             ).scalar()
         return None if found is None else int(found)
+
+    def set_invited(self, emails: Iterable[str]) -> None:
+        """Make exactly these addresses the invited users; nobody's records are deleted."""
+        wanted = {email.strip().lower() for email in emails if email.strip()}
+        with self.engine.connect() as connection:
+            known = set(connection.execute(select(users.c.email).where(users.c.invited)).scalars())
+        for address in sorted(known - wanted):
+            self.withdraw_invitation(address)
+        for address in sorted(wanted):
+            self.invite(address)
 
     def invited_users(self) -> list[int]:
         """Every user with a valid invitation, oldest first."""
