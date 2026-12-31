@@ -240,6 +240,7 @@ def _boards(s: BoardStep) -> Report:
 
 
 def _must_have(s: MustHaveStep) -> Report:
+    # The validation counts decisions, so it is in the tab `runs` only.
     return Report(
         fields={
             "must_have_checked": s.checked,
@@ -253,7 +254,6 @@ def _must_have(s: MustHaveStep) -> Report:
             "checked": s.checked,
             "conflicts": s.conflicts,
             "without_text": s.without_text,
-            "validation_kept_conflict": s.validation.kept_conflict,
             "max_output_tokens": s.max_output_tokens,
             "notices": len(s.notices),
         },
@@ -347,6 +347,7 @@ def _role_names(s: RoleNameStep) -> Report:
 
 
 def _shortlist(s: ShortlistStep) -> Report:
+    # Copies of dismissed postings follow from decisions, so they are in the tab `runs` only.
     return Report(
         fields={
             "shortlist_entries": s.entries,
@@ -364,8 +365,6 @@ def _shortlist(s: ShortlistStep) -> Report:
         },
         log={
             "entries": s.entries,
-            "copies_by_link": s.copies_by_link,
-            "copies_by_title": s.copies_by_title,
             "copies_merged": s.copies_merged,
             "must_have_excluded": s.must_have_excluded,
             "location_excluded": s.location_excluded,

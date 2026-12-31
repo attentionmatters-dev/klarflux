@@ -12,8 +12,10 @@ import pytest
 from klarflux.budget import BUDGET
 from klarflux.google_drive import Document
 from klarflux.models import Posting, PostingVerdict, TitleShadow, TriageItem, Verdict
+from klarflux.must_have_step import MustHaveStep, Validation
 from klarflux.retrieve import AFTER_RETRIEVAL, BEFORE_RETRIEVAL
 from klarflux.run_steps import STEPS, Phase
+from klarflux.shortlist_step import ShortlistStep
 from klarflux.shortlist_step import run_step as shortlist_step
 from klarflux.storage import InMemoryStorage, StorageError
 from klarflux.title_shadow import (
@@ -210,6 +212,16 @@ def test_the_step_runs_last_and_reports_no_number_of_decisions() -> None:
     report = entry.report(ShadowStep(judged=3, tally=Tally(4, 1, 9, 5)))
     assert report.log == {"judged": 3, "notices": 0}
     assert not report.summary
+
+
+def test_log_of_shortlist_and_must_have_holds_no_number_of_decisions() -> None:
+    entries = {entry.name: entry for entry in STEPS}
+    must_have = MustHaveStep(validation=Validation(4711, 4712, 4713))
+    shortlist = ShortlistStep(copies_by_link=4711, copies_by_title=4712, dealt_with=4713)
+    for name, step in (("must_have", must_have), ("shortlist", shortlist)):
+        report = entries[name].report(step)
+        assert not {4711, 4712, 4713} & set(report.log.values())
+        assert {4711, 4712, 4713} <= set(report.fields.values())
 
 
 def test_every_phase_reaches_the_ci_log_once() -> None:

@@ -84,11 +84,16 @@ def test_write_does_nothing_outside_github(monkeypatch: pytest.MonkeyPatch) -> N
     write(run())
 
 
-def test_step_status_and_dismissed_copies_are_shown() -> None:
+def test_step_status_is_shown_and_counts_of_decisions_are_not() -> None:
     text = render(
-        run(copies_dismissed_by_link=1, copies_dismissed_by_title=4),
+        run(
+            copies_dismissed_by_link=1,
+            copies_dismissed_by_title=4711,
+            validation_kept_conflict=4712,
+        ),
         status={"Must-have check": "skipped: no active no-gos in the tab no_gos"},
     )
     assert "| Must-have check | skipped: no active no-gos in the tab no_gos |" in text
-    assert "| Dismissed copies left out: same link | 1 |" in text
-    assert "| Dismissed copies left out: same employer and title | 4 |" in text
+    assert "ismissed" not in text
+    assert "4711" not in text
+    assert "4712" not in text

@@ -103,9 +103,7 @@ STATUS_NO_GOS = "skipped: no active no-gos in the tab no_gos"
 STATUS_NO_MODEL = "skipped: AI model not configured"
 STATUS_UNREADABLE = "failed: sheet or posting texts could not be read"
 STATUS_UNWRITABLE = "failed: checks could not be written"
-NOTICE_KEPT_CONFLICT = (
-    "Must-have check marks kept postings as conflict; see validation_kept_conflict."
-)
+NOTICE_KEPT_CONFLICT = "Must-have check marks kept postings as conflict; see the tab runs."
 
 
 def to_check(

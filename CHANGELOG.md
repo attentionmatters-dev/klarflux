@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Run log and run summary on GitHub no longer count kept postings with a conflict and copies of dismissed postings; the numbers stay in the tab `runs`.
 - A posting on a Personio or Recruitee board that is open for several places is no longer judged by the first one only (#386).
 - Runs no longer lose work after a disturbance, and checks notice more (#383):
   - A posting not read because of the run's time limit is due again in the next run instead of counting as without text. The work model waits up to three days for a text that could not be read.
