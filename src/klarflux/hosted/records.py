@@ -129,6 +129,16 @@ def employer_key(employer: str) -> str:
     return " ".join(employer.casefold().split())
 
 
+MAX_ROLE_PROFILE = 20_000
+
+
+class RoleProfile(Record):
+    """The role profile as the user saved it; the one saved last counts."""
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_ROLE_PROFILE)]
+    saved_on: date
+
+
 @dataclass
 class HostedStorage(InMemoryStorage):
     """The storage of one user of the hosted application."""
@@ -137,6 +147,7 @@ class HostedStorage(InMemoryStorage):
     employer_checks: list[EmployerCheck] = field(default_factory=list)
     cv_entries: list[CvEntry] = field(default_factory=list)
     decisions: list[DecisionRecord] = field(default_factory=list)
+    role_profiles: list[RoleProfile] = field(default_factory=list)
 
     def latest_employer_checks(self) -> dict[str, EmployerCheck]:
         """The check done last per employer, by :func:`employer_key`."""

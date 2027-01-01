@@ -19,6 +19,13 @@
 </article>
 {% endif %}
 <article class="card">
+<h2>Rollenprofil</h2>
+<form method="post" action="/profile/role-profile">
+<textarea name="text" rows="12" maxlength="20000" aria-label="Rollenprofil" placeholder="Was du suchst, was dich antreibt, was du ausschließt">{{ role_profile }}</textarea>
+<div class="actions"><button class="primary">Speichern</button></div>
+</form>
+</article>
+<article class="card">
 <h2>Rollen, nach denen gesucht wird</h2>
 {% if profile.approved %}
 <ul>

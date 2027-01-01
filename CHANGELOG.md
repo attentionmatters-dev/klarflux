@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Hosted app: the role profile is kept in the application (page of the search profile), and the scheduled run judges postings against it with the must-have check, role fit and the work model (`klarflux.hosted.role_profile`, `klarflux.hosted.steps`). Without a role profile or a model key the steps note it and make no model call.
 - Hosted app: every decision is kept for learning (`klarflux.hosted.decisions`, spec behaviour 15): the choice, the reason and what the list said about the posting at that moment (rank, fit, reason, the state of prompt, profile and rules). A changed decision stands after the one it changed. Nothing learns from the record yet. Dismissing offers a few fixed reasons next to the free text.
 - Hosted app: an uploaded CV is split by a model (`klarflux.hosted.cv_split`). Code drops every proposed station, year or task the CV does not say, so nothing invented reaches the user; contact details are left out. Five uploads per user and day. The step has its own synthetic evaluation set (`cv_split`).
 - Hosted app: page *Lebenslauf* (`klarflux.hosted.cv`): an uploaded CV (PDF) is split into stations that the user confirms, corrects or removes; only confirmed entries count and the file is not kept. The upload is offered once a splitter is configured; the open demo shows an invented CV already split.
