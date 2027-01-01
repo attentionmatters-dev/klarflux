@@ -37,12 +37,12 @@
 <form method="post" action="/postings/decision" class="plain">
 <input type="hidden" name="posting_key" value="{{ e.posting_key }}">
 <input type="hidden" name="choice" value="dismiss">
+<label>Anmerkung, wenn du magst
+<input type="text" name="text" autocomplete="off"></label>
 <p>Warum passt die Stelle nicht? Ein Tipp auf den Grund verwirft sie.</p>
 <div class="actions">
 {% for code, label in reasons.items() %}<button name="reason_code" value="{{ code.value }}">{{ label }}</button>
 {% endfor %}</div>
-<label>Anmerkung dazu, wenn du magst
-<input type="text" name="text" autocomplete="off"></label>
 </form>
 </details>
 <details class="ask">
