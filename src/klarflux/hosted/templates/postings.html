@@ -34,13 +34,12 @@
 <form method="post" action="/postings/decision">
 <input type="hidden" name="posting_key" value="{{ e.posting_key }}">
 <details>
-<summary>Grund oder Frage dazuschreiben</summary>
+<summary>Grund angeben oder Frage notieren</summary>
 <label>Grund fürs Verwerfen
 <select name="reason_code">
-<option value="">Kein Grund</option>
-{% for code, label in reasons.items() %}<option value="{{ code.value }}">{{ label }}</option>
+{% for code, label in reasons.items() %}<option value="{{ code.value }}"{% if code.value == "other" %} selected{% endif %}>{{ label }}</option>
 {% endfor %}</select></label>
-<label>Anmerkung oder Frage
+<label>Anmerkung zum Grund, oder deine Frage an den Arbeitgeber
 <input type="text" name="text" autocomplete="off"></label>
 </details>
 <div class="actions three">

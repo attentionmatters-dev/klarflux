@@ -21,7 +21,7 @@ REASONS: dict[DismissReason, str] = {
     DismissReason.PLACE: "Ort oder Arbeitsmodell",
     DismissReason.EMPLOYER: "Arbeitgeber",
     DismissReason.TERMS: "Gehalt oder Bedingungen",
-    DismissReason.OTHER: "Anderer Grund",
+    DismissReason.OTHER: "Sonstiges",
 }
 
 
