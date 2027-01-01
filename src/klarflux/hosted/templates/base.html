@@ -8,6 +8,9 @@
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
+{% if demo %}
+<p class="demo">Demo mit erfundenen Daten. Du kannst alles ausprobieren, deine Änderungen verschwinden nach einer Stunde.</p>
+{% endif %}
 <header>
 <p class="brand">klarflux</p>
 {% if page %}

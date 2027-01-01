@@ -184,12 +184,22 @@ class DemoResearcher:
         )
 
 
-def demo_app() -> FastAPI:
+def memory_database() -> Database:
     engine = create_engine(
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
     database = Database(engine)
     database.create_tables()
+    return database
+
+
+def fill(storage: InMemoryStorage, today: date) -> None:
+    """The invented records every demo starts from."""
+    _fill(storage, today)
+
+
+def demo_app() -> FastAPI:
+    database = memory_database()
     with database.session(database.invite(USER)) as storage:
         _fill(storage, date.today())
     return create_app(Config(database, dev_user=USER, researcher=DemoResearcher()))
