@@ -42,8 +42,9 @@ Answer with one JSON array and nothing else, newest station first:
 - One entry per further section that says what the person can do, such as skills, languages
   or certificates: "station" is the heading of the section, "period" is empty.
 - "period" is the time span as written, or empty when the CV names none.
-- "experience" is what the CV says about the station, in the words of the CV, one line per
-  point. Copy, do not summarise, translate or improve. Repair only words the PDF split.
+- "experience" is one string: what the CV says about the station, in the words of the CV,
+  with a line break between points. Copy, do not summarise, translate or improve. Repair only
+  words the PDF split.
 - Leave out name, address, phone, e-mail, date of birth, photo captions, references and
   hobbies.
 - Never add a station, a date or a task the CV does not say."""
@@ -83,6 +84,8 @@ def _draft(item: object) -> Draft | None:
     if not isinstance(item, dict):
         return None
     station, period, experience = (item.get(k) for k in ("station", "period", "experience"))
+    if isinstance(experience, list):  # one line per point, given as a list
+        experience = "\n".join(x for x in experience if isinstance(x, str))
     if not (isinstance(station, str) and isinstance(period, str) and isinstance(experience, str)):
         return None
     name, span = " ".join(station.split()), " ".join(period.split())
@@ -110,7 +113,10 @@ class ModelSplitter:
 
     model: Model
 
-    def split(self, text: str) -> list[Draft]:
+    def answer(self, text: str) -> str:
+        """The raw answer of the model for the text of a CV."""
         prompt = "<cv>\n" + text.replace("</cv>", "") + "\n</cv>"
-        completion = self.model.complete(SYSTEM, prompt, MAX_TOKENS)
-        return parse_answer(completion.text, text)
+        return self.model.complete(SYSTEM, prompt, MAX_TOKENS).text
+
+    def split(self, text: str) -> list[Draft]:
+        return parse_answer(self.answer(text), text)

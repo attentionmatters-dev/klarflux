@@ -52,6 +52,12 @@ def test_the_stations_of_the_cv_become_drafts_in_the_order_of_the_answer() -> No
     assert "Datenplattform" in drafts[0].experience  # the word the PDF split is repaired
 
 
+def test_points_given_as_a_list_are_read_as_lines() -> None:
+    points = ["Verantwortung für die Roadmap", "der Datenplattform"]
+    (draft,) = split([{**ANALYTICS, "experience": points}])
+    assert draft.experience == "Verantwortung für die Roadmap\nder Datenplattform"
+
+
 @pytest.mark.parametrize(
     "invented",
     [

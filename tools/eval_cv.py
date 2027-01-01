@@ -14,6 +14,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from klarflux.ai import Model, ModelError
+from klarflux.answer_array import answer_items
 from klarflux.evaluation import Answer, Judge
 from klarflux.hosted import cv_split
 from klarflux.hosted.cv import Draft
@@ -55,10 +56,13 @@ def judge(items: Sequence[Mapping[str, Any]], answer: Callable[..., Answer]) -> 
             for number in cases:
                 item = items[number]
                 try:
-                    drafts = splitter.split(item["text"])
+                    raw = splitter.answer(item["text"])
+                    drafts = cv_split.parse_answer(raw, item["text"])
                 except ModelError:
                     continue  # no usable answer: missing, asked again once
                 ok, costly, confusion, answered = compare(item, drafts)
+                if not ok and len(answer_items(raw) or ()) > len(drafts):
+                    confusion += "_after_drop"  # the check against the CV dropped a station
                 answers[number] = answer(item, ok, costly, confusion, answered)
             return answers
 
