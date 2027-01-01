@@ -4,6 +4,7 @@ from sqlalchemy.pool import StaticPool
 
 from klarflux.hosted.database import Database, StaleStorageError, record_kinds, records
 from klarflux.hosted.records import HostedStorage
+from klarflux.models import Posting
 from klarflux.storage import StorageError
 from tests.factories import posting, rule, run, source
 
@@ -113,3 +114,38 @@ def test_deleting_a_user_removes_all_their_records(database: Database) -> None:
     with database.engine.connect() as connection:
         owners = set(connection.execute(select(records.c.user_id)).scalars())
     assert owners == {ben}
+
+
+def numbered(n: int) -> Posting:
+    key = f"https://jobs.example.com/acme/{n}"
+    return posting(posting_key=key, url=key)
+
+
+def test_unchanged_records_are_not_read_again(database: Database) -> None:
+    user = database.invite("a@example.org")
+    with database.session(user) as storage:
+        storage.append_postings([numbered(1)])
+    first, version = database.load(user)
+    second, _ = database.load(user)
+    assert second.postings[0] is first.postings[0]
+    first.postings.clear()
+    assert len(database.load(user)[0].postings) == 1
+    other = Database(database.engine)
+    with other.session(user) as storage:
+        storage.append_postings([numbered(2)])
+    assert len(database.load(user)[0].postings) == 2
+    assert database.load(user)[1] == version + 1
+
+
+def test_added_rows_are_written_without_the_rows_before(database: Database) -> None:
+    user = database.invite("a@example.org")
+    with database.session(user) as storage:
+        storage.append_postings([numbered(1), numbered(2)])
+    with database.session(user) as storage:
+        storage.append_postings([numbered(3)])
+    fresh = Database(database.engine).load(user)[0]
+    assert [p.posting_key for p in fresh.postings] == [numbered(n).posting_key for n in (1, 2, 3)]
+    with database.session(user) as storage:
+        del storage.postings[0]
+    fresh = Database(database.engine).load(user)[0]
+    assert [p.posting_key for p in fresh.postings] == [numbered(n).posting_key for n in (2, 3)]
