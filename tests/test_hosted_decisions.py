@@ -101,13 +101,12 @@ def test_the_rules_digest_changes_with_the_rules(database: Database) -> None:
 
 
 def test_the_pages_show_the_reasons(client: TestClient) -> None:
-    assert "Ort oder Arbeitsmodell" in client.get("/", headers=ANNA).text
     decide(client, posting_key=KEY, choice="dismiss", reason_code="employer", text="known")
     assert "Arbeitgeber, known" in client.get("/dismissed", headers=ANNA).text
 
 
-def test_dismissing_and_asking_have_their_own_forms(client: TestClient) -> None:
+def test_the_list_offers_one_text_field_and_three_decisions(client: TestClient) -> None:
     page = client.get("/", headers=ANNA).text
     assert "<select" not in page
-    assert 'name="reason_code" value="other">Sonstiges</button>' in page
-    assert "Deine Frage an den Arbeitgeber" in page
+    assert 'name="reason_code"' not in page
+    assert 'placeholder="Grund oder Frage (optional)"' in page

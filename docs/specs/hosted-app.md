@@ -1,7 +1,7 @@
 # Spec: Hosted app, version 1 (find and decide)
 
 - **Purpose:** Spec for the first version of Klarflux as a hosted web application for several users.
-- **Status:** Approved (2026-12-30, PR #380); behaviour 15 added on 2027-01-01 (#432)
+- **Status:** Approved (2026-12-30, PR #380); behaviour 15 added and the fixed reasons of behaviour 9 dropped again on 2027-01-01 (#432)
 - **Date:** 2026-12-30
 - **Stage:** Finding postings, delivered through a web application instead of sheet and chat
 
@@ -24,7 +24,7 @@ A signed-in person works through the postings Klarflux found for them in one lis
 6. **Job alerts by e-mail.** In version 1 only the owner's alerts enter the app, through his existing export. Invited users work with public sources and the search terms of behaviour 4. Reading other people's mailboxes is decided before the first invitation.
 7. **Runs.** The run of each person happens on the server, three times a day, with the same core and the same rules as today ([Finding postings](finding-postings.md), behaviour 2 to 8). A page shows the last runs and whether every step delivered.
 8. **One list.** All open postings are in one list, the best fit first; new ones are marked. A posting with text shows title, employer, place, source, the reason why it fits and open points. A posting without text shows its title, employer, place and link only and is never judged by the AI. A posting at an employer with a running application is marked and greyed.
-9. **Three decisions.** Per posting: *dismiss* (reason optional: a few fixed reasons to pick from, and free text), *ask a question* (the question is noted, the posting moves to the applications) or *apply* (the posting moves to the applications). For a posting without text, *apply* asks the person to paste the posting text first. Every decision can be undone.
+9. **Three decisions.** Per posting: *dismiss* (reason optional, as free text), *ask a question* (the question is noted, the posting moves to the applications) or *apply* (the posting moves to the applications). For a posting without text, *apply* asks the person to paste the posting text first. Every decision can be undone.
 10. **Employer check.** On request, once per employer, the system searches the web for the employer's public review figures, reads search results only, and shows rating, number of reviews, recurring themes, profile links and a classification (*unremarkable*, *critical voices present*, *predominantly critical*, *unknown*). The result is reused for 90 days. It informs and never filters (ADR-0028, P9).
 11. **Applications.** A page lists kept postings with their state. The person records what happened (question sent, answer received, applied, interview, offer, rejected, withdrawn).
 12. **Sorted out.** A page lists the postings sorted out with their reason. The person can mark one as wrongly sorted out; the cause is then traced in rules or profile ([Finding postings](finding-postings.md), behaviour 9).
