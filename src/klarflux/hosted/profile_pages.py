@@ -24,6 +24,7 @@ def add_profile_pages(app: FastAPI, site: "Site") -> None:
             profile=profile.search_profile,
             limits=limits.current,
             role_profile=role_profile.current,
+            role_profile_saved=role_profile.saved_on,
         )
 
     @app.post("/profile/roles/decision")

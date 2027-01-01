@@ -25,6 +25,11 @@ def current(storage: HostedStorage) -> str:
     return storage.role_profiles[-1].text if storage.role_profiles else ""
 
 
+def saved_on(storage: HostedStorage) -> date | None:
+    """The day the current role profile was saved, or nothing without one."""
+    return storage.role_profiles[-1].saved_on if storage.role_profiles else None
+
+
 def save(storage: HostedStorage, text: str, today: date) -> None:
     """Keep ``text`` as the role profile; an unchanged text is not saved again."""
     profile = RoleProfile(text=text, saved_on=today)

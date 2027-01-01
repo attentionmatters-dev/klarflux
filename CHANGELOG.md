@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Hosted app: the search profile page shows the day the role profile was saved, so saving has a visible result.
 - Hosted app: the list offers one text field for a reason or a question and the three decisions again. The fixed reasons to pick from are gone from the page (owner's decision, 2027-01-01); spec behaviour 9 says so.
 - Hosted app: a posting in the list shows its three decisions side by side; the field for a reason or question opens on request and the employer check is a quiet link.
 - Hosted app: the navigation has three areas (*Stellen*, *Bewerbungen*, *Profil*) with the other pages as tabs inside them; on a phone the areas sit in a bar at the bottom.
