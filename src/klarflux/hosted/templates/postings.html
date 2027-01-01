@@ -26,18 +26,21 @@
 </div>
 {% endif %}
 {% if can_check and (not c or (today - c.checked_on).days > reusable_days) %}
-<form method="post" action="/employers/check">
+<form method="post" action="/employers/check" class="plain">
 <input type="hidden" name="posting_key" value="{{ e.posting_key }}">
-<div class="actions"><button>Arbeitgeber prüfen</button></div>
+<button class="quiet">Arbeitgeber prüfen</button>
 </form>
 {% endif %}
 <form method="post" action="/postings/decision">
 <input type="hidden" name="posting_key" value="{{ e.posting_key }}">
-<label>Grund oder Frage (darf leer bleiben)
+<details>
+<summary>Grund oder Frage dazuschreiben</summary>
+<label>Grund oder Frage
 <input type="text" name="text" autocomplete="off"></label>
-<div class="actions">
+</details>
+<div class="actions three">
 <button name="choice" value="dismiss">Verwerfen</button>
-<button name="choice" value="ask">Frage stellen</button>
+<button name="choice" value="ask">Frage</button>
 {% if e.title_only %}<a class="button primary" href="/postings/text?posting_key={{ e.posting_key|urlencode }}">Bewerben</a>
 {% else %}<button name="choice" value="apply" class="primary">Bewerben</button>{% endif %}
 </div>
