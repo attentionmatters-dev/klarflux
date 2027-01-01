@@ -48,3 +48,4 @@ summary { min-height: 44px; display: flex; align-items: center; color: var(--lin
 details[open] summary { color: var(--soft); }
 .actions.three { display: grid; grid-template-columns: repeat(3, 1fr); }
 .actions.three > * { justify-content: center; padding: 0 8px; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0; } th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #d9dfe4; } th + th, td + td { text-align: right; } input[type="file"] { width: 100%; padding: 10px 0; font: inherit; }

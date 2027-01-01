@@ -28,6 +28,7 @@ from klarflux.hosted.database import Database, StaleStorageError
 from klarflux.hosted.profile_pages import add_profile_pages
 from klarflux.hosted.records import HostedStorage, PastedText, Reputation, employer_key
 from klarflux.hosted.source_pages import add_source_pages
+from klarflux.hosted.takeover_pages import add_takeover_pages
 from klarflux.models import ApplicationStatus, Decision
 from klarflux.storage import StorageError
 
@@ -292,4 +293,5 @@ def create_app(config: Config) -> FastAPI:
     add_profile_pages(app, site)
     add_cv_pages(app, site)
     add_alert_inbox(app, site)
+    add_takeover_pages(app, site)
     return app

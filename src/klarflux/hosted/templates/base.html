@@ -14,7 +14,7 @@
 {% set jobs = [("postings", "/", "Offen"), ("dismissed", "/dismissed", "Verworfen"), ("sorted_out", "/sorted-out", "Aussortiert")] %}
 {% set own = [("profile", "/profile", "Suchprofil"), ("cv", "/cv", "Lebenslauf"), ("sources", "/sources", "Quellen"), ("runs", "/runs", "Läufe")] %}
 {% set in_jobs = page in ["postings", "dismissed", "sorted_out"] %}
-{% set in_own = page in ["profile", "cv", "sources", "runs"] %}
+{% set in_own = page in ["profile", "cv", "sources", "runs", "takeover"] %}
 <header>
 <p class="brand">klarflux</p>
 {% if page %}
