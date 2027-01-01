@@ -42,7 +42,12 @@ def test_the_run_reads_the_alerts_delivered_to_a_user(tmp_path: Path) -> None:
 def test_the_job_looks_up_the_texts_of_alert_postings(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    asked = []
-    monkeypatch.setattr(runs, "run_all", lambda *_args, **steps: asked.extend(steps) or 0)
+    asked: list[str] = []
+
+    def run_all(*_args: object, **steps: object) -> int:
+        asked.extend(steps)
+        return 0
+
+    monkeypatch.setattr(runs, "run_all", run_all)
     assert job.main(env(tmp_path)) == 0
     assert "alert_texts" in asked
