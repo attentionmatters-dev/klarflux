@@ -35,7 +35,12 @@
 <input type="hidden" name="posting_key" value="{{ e.posting_key }}">
 <details>
 <summary>Grund oder Frage dazuschreiben</summary>
-<label>Grund oder Frage
+<label>Grund fürs Verwerfen
+<select name="reason_code">
+<option value="">Kein Grund</option>
+{% for code, label in reasons.items() %}<option value="{{ code.value }}">{{ label }}</option>
+{% endfor %}</select></label>
+<label>Anmerkung oder Frage
 <input type="text" name="text" autocomplete="off"></label>
 </details>
 <div class="actions three">

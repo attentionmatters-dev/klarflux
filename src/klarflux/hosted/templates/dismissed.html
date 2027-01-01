@@ -7,7 +7,7 @@
 <article class="card">
 <h2>{{ d.title }}</h2>
 <p class="meta">{{ d.employer }} · <a href="{{ d.url }}" rel="noopener noreferrer" target="_blank">Anzeige öffnen</a></p>
-<p><strong>Verworfen am {{ d.given_on.strftime("%d.%m.") }}</strong>{% if d.reason %}: {{ d.reason }}{% endif %}</p>
+<p><strong>Verworfen am {{ d.given_on.strftime("%d.%m.") }}</strong>{% set why = [labels.get(d.posting_key, ""), d.reason or ""]|select|join(", ") %}{% if why %}: {{ why }}{% endif %}</p>
 <form method="post" action="/postings/decision">
 <input type="hidden" name="posting_key" value="{{ d.posting_key }}">
 <input type="hidden" name="back" value="/dismissed">
