@@ -7,9 +7,13 @@ interface (P6) exist only once. A record is one row: user, kind (the name of the
 list in the storage), position and the record as JSON. Every query names the
 user, so no user can read another user's rows.
 
-The lists are small (a few thousand rows per user), which keeps loading and
-saving whole lists cheap. Two writers for the same user are told apart by a
-version number: the second one to save fails and has to load again.
+Two writers for the same user are told apart by a version number: the second
+one to save fails and has to load again. The version also says when nothing
+changed: the records read last are kept in memory for a few users and reused as
+long as the version in the database is the same, so a page costs one small query
+(#455). Records are immutable, so kept records can be shared; every caller gets
+lists of its own. Saving writes only the rows added to a list, and the whole
+list when it changed in another way.
 """
 
 from __future__ import annotations
@@ -40,6 +44,9 @@ from sqlalchemy import (
 
 from klarflux.hosted.records import HostedStorage
 from klarflux.storage import StorageError
+
+KEPT_USERS = 8
+"""For how many users the records read last stay in memory."""
 
 metadata = MetaData()
 
@@ -83,11 +90,30 @@ def record_kinds() -> dict[str, type[BaseModel]]:
     return {f.name: get_args(hints[f.name])[0] for f in dataclasses.fields(HostedStorage)}
 
 
-def _dump(storage: HostedStorage) -> dict[str, list[Any]]:
-    return {
-        kind: [record.model_dump(mode="json") for record in getattr(storage, kind)]
-        for kind in record_kinds()
-    }
+Lists = dict[str, list[Any]]
+
+
+def _lists(storage: HostedStorage) -> Lists:
+    return {kind: list(getattr(storage, kind)) for kind in record_kinds()}
+
+
+def _storage(lists: Lists) -> HostedStorage:
+    storage = HostedStorage()
+    for kind, rows in lists.items():
+        getattr(storage, kind).extend(rows)
+    return storage
+
+
+def _rows(user_id: int, kind: str, records_: list[Any], start: int) -> list[dict[str, Any]]:
+    return [
+        {
+            "user_id": user_id,
+            "kind": kind,
+            "position": start + i,
+            "payload": record.model_dump(mode="json"),
+        }
+        for i, record in enumerate(records_)
+    ]
 
 
 @dataclasses.dataclass
@@ -95,6 +121,13 @@ class Database:
     """The users and their records."""
 
     engine: Engine
+    _kept: dict[int, tuple[int, Lists]] = dataclasses.field(default_factory=dict, repr=False)
+
+    def _keep(self, user_id: int, version: int, lists: Lists) -> None:
+        self._kept.pop(user_id, None)
+        self._kept[user_id] = (version, lists)
+        while len(self._kept) > KEPT_USERS:
+            self._kept.pop(next(iter(self._kept)))
 
     def create_tables(self) -> None:
         metadata.create_all(self.engine)
@@ -153,6 +186,7 @@ class Database:
 
     def delete_user(self, user_id: int) -> None:
         """Remove a user with all their records."""
+        self._kept.pop(user_id, None)
         with self.engine.begin() as connection:
             connection.execute(delete(records).where(records.c.user_id == user_id))
             connection.execute(delete(alert_files).where(alert_files.c.user_id == user_id))
@@ -160,27 +194,38 @@ class Database:
 
     def load(self, user_id: int) -> tuple[HostedStorage, int]:
         """The user's storage and the version it was loaded at."""
+        lists, version = self._read(user_id)
+        return _storage(lists), version
+
+    def _read(self, user_id: int) -> tuple[Lists, int]:
         kinds = record_kinds()
-        storage = HostedStorage()
         with self.engine.connect() as connection:
             version = connection.execute(
                 select(users.c.version).where(users.c.user_id == user_id)
             ).scalar()
             if version is None:
+                self._kept.pop(user_id, None)
                 raise StorageError("unknown user")
+            kept = self._kept.get(user_id)
+            if kept is not None and kept[0] == version:
+                return kept[1], int(version)
+            lists: Lists = {kind: [] for kind in kinds}
             rows = connection.execute(
                 select(records.c.kind, records.c.payload)
                 .where(records.c.user_id == user_id)
                 .order_by(records.c.kind, records.c.position)
             )
             for kind, payload in rows:
-                getattr(storage, kind).append(kinds[kind].model_validate(payload))
-        return storage, int(version)
+                lists[kind].append(kinds[kind].model_validate(payload))
+        self._keep(user_id, int(version), lists)
+        return lists, int(version)
 
     def save(self, user_id: int, storage: HostedStorage, version: int) -> int:
         """Write the lists that changed since ``version``; returns the new version."""
-        before = _dump(self.load(user_id)[0])
-        changed = {kind: rows for kind, rows in _dump(storage).items() if rows != before[kind]}
+        before, read_at = self._read(user_id)
+        if read_at != version:
+            raise StaleStorageError("records changed since they were loaded")
+        after = _lists(storage)
         with self.engine.begin() as connection:
             claimed = connection.execute(
                 update(users)
@@ -189,18 +234,18 @@ class Database:
             )
             if claimed.rowcount != 1:
                 raise StaleStorageError("records changed since they were loaded")
-            for kind, rows in changed.items():
-                connection.execute(
-                    delete(records).where(records.c.user_id == user_id, records.c.kind == kind)
-                )
-                if rows:
+            for kind, rows in after.items():
+                old = before[kind]
+                if rows == old:
+                    continue
+                kept = len(old) if rows[: len(old)] == old else 0
+                if not kept:
                     connection.execute(
-                        insert(records),
-                        [
-                            {"user_id": user_id, "kind": kind, "position": i, "payload": row}
-                            for i, row in enumerate(rows)
-                        ],
+                        delete(records).where(records.c.user_id == user_id, records.c.kind == kind)
                     )
+                if rows[kept:]:
+                    connection.execute(insert(records), _rows(user_id, kind, rows[kept:], kept))
+        self._keep(user_id, version + 1, after)
         return version + 1
 
     @contextmanager

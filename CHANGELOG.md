@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Hosted app: pages and actions answer faster. Records that did not change are no longer read again for every page, and a change writes only the rows it adds.
 - Hosted app: the details of a run show how many postings were sorted out for a must-have and for the place.
 - Hosted app: the run looks up drive times to new workplaces when the key of the route service is set, so the presence limit of the user works as in the run on the sheet.
 - Hosted app: the page of the runs shows per run what its steps did: postings with text, alert texts looked up and found, postings judged, AI cost and the kinds of errors.
