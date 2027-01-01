@@ -11,13 +11,15 @@ on:
       - pyproject.toml
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   lock:
     name: Update uv.lock
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write # pushes the updated lock file
     steps:
       # Keeps credentials: the last step pushes the updated lock file.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

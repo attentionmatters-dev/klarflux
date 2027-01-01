@@ -2,6 +2,8 @@
 
 # Klarflux
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/attentionmatters-dev/klarflux/badge)](https://scorecard.dev/viewer/?uri=github.com/attentionmatters-dev/klarflux)
+
 An AI-assisted job search system that analyses job postings against a structured experience inventory, explains its assessment, and learns from the candidate's feedback — while every decision stays with the human.
 
 > **Status:** release candidate 1.0.0-rc.3: retrieval and coarse qualification run daily, the shortlist is reviewed and applications are drafted in the chat. The [MVP review](docs/research/mvp-review.md) lists what follows after the release.
