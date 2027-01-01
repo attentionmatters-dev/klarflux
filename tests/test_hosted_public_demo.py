@@ -1,5 +1,6 @@
 """The open demo: no sign-in, invented records, a copy of their own for who changes something."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 from fastapi.testclient import TestClient
@@ -47,6 +48,18 @@ def test_a_change_is_the_visitors_own() -> None:
     assert "4 offene Stellen" in ben.get("/").text
     cookie = anna.cookies.get(COOKIE)
     assert cookie is not None
+
+
+def test_visitors_at_the_same_time_do_not_disturb_each_other() -> None:
+    visitors, _ = demo()
+
+    def visit(_: int) -> str:
+        client = TestClient(visitors, base_url=SITE)
+        return client.post("/postings/decision", data=DISMISS, headers=FORM).text
+
+    with ThreadPoolExecutor(8) as pool:
+        pages = list(pool.map(visit, range(24)))
+    assert all("3 offene Stellen" in page for page in pages)
 
 
 def test_the_cookie_is_kept_from_scripts_and_plain_connections() -> None:

@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from fastapi import FastAPI
 from sqlalchemy import create_engine
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import QueuePool
 
 from klarflux.hosted.database import Database
 from klarflux.hosted.records import CvEntry, CvStatus, EmployerCheck, HostedStorage, Reputation
@@ -222,8 +222,14 @@ class DemoResearcher:
 
 
 def memory_database() -> Database:
+    # The records live in one connection. The pool lends it to one request at a time;
+    # shared between requests (StaticPool) their statements got mixed up.
     engine = create_engine(
-        "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
+        "sqlite://",
+        poolclass=QueuePool,
+        pool_size=1,
+        max_overflow=0,
+        connect_args={"check_same_thread": False},
     )
     database = Database(engine)
     database.create_tables()

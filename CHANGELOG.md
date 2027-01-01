@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Hosted app: visitors of the open demo who change something at the same moment no longer get an error page.
 - The must-have check reads the whole posting text (up to 40,000 characters) instead of the first 4,000, so a no-go at the end of a long posting is no longer missed. The other AI steps still get the first 4,000. Postings already checked are not checked again.
 - Run log and run summary on GitHub no longer count kept postings with a conflict and copies of dismissed postings; the numbers stay in the tab `runs`.
 - A posting on a Personio or Recruitee board that is open for several places is no longer judged by the first one only (#386).
