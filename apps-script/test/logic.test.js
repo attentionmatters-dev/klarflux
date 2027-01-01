@@ -129,3 +129,21 @@ test("the dispatch request runs the workflow on main as a scheduled run", () => 
     inputs: { trigger: "scheduled" },
   });
 });
+
+test("the delivery request posts the record to the hosted app with its token", () => {
+  const record = { message_id: "m-0001", subject: "s" };
+  const request = logic.deliverRequest("https://app.example.com/inbound/alerts", "t0ken", record);
+  assert.equal(request.url, "https://app.example.com/inbound/alerts");
+  assert.equal(request.options.method, "post");
+  assert.equal(request.options.headers.Authorization, "Bearer t0ken");
+  assert.deepEqual(JSON.parse(request.options.payload), record);
+  assert.equal(request.options.muteHttpExceptions, true);
+});
+
+test("a record counts as delivered when the app took it newly or once more", () => {
+  assert.equal(logic.delivered(201), true);
+  assert.equal(logic.delivered(200), true);
+  for (const status of [302, 401, 404, 413, 422, 500, 507]) {
+    assert.equal(logic.delivered(status), false);
+  }
+});

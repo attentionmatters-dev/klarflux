@@ -1,8 +1,10 @@
+from datetime import date
 from pathlib import Path
 
 import pytest
 
-from klarflux.hosted import job, runs, serve
+from klarflux.hosted import alert_inbox, job, runs, serve
+from tests import synthetic
 
 
 def env(tmp_path: Path) -> dict[str, str]:
@@ -25,3 +27,13 @@ def test_a_failed_run_gives_a_failing_exit_code(
 ) -> None:
     monkeypatch.setattr(runs, "run_all", lambda *_args, **_steps: 1)
     assert job.main(env(tmp_path)) == 1
+
+
+def test_the_run_reads_the_alerts_delivered_to_a_user(tmp_path: Path) -> None:
+    database = serve.database(env(tmp_path))
+    anna, ben = database.invited_users()
+    for raw in synthetic.alert_files():
+        alert_inbox.accept(database, anna, raw, date.today())
+    assert job.main(env(tmp_path)) == 0
+    assert database.load(anna)[0].runs[-1].postings_found > 0
+    assert database.load(ben)[0].runs[-1].postings_found == 0

@@ -12,6 +12,10 @@
  *   GITHUB_WORKFLOW    workflow file, default retrieve-postings.yml
  *   LAST_RUN_START     slot of the last started run, such as 2026-12-22T06
  *                      (managed here)
+ *   APP_URL    address of the hosted app that takes alerts, ending in
+ *              /inbound/alerts; without it and APP_TOKEN nothing is delivered
+ *   APP_TOKEN  token the hosted app expects for alerts
+ *   DELIVERED  JSON map of delivered message IDs to delivery time (managed here)
  *
  * Messages are only read; labels and read status are never changed.
  * Logs contain counts only (P8).
@@ -68,10 +72,40 @@ function exportAlerts() {
 
     const deleted = deleteExpired(folderId, retentionCutoff(now));
     console.log(`alerts.export listed=${ids.length} exported=${fresh.length} deleted=${deleted}`);
+    deliverAlerts(props, ids, now);
     startDueRun(props, now);
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Deliver the alert messages to the hosted app as well, each once (hosted app,
+ * behaviour 6). A message the app did not take is tried again with the next
+ * export; the buffer folder is written as before either way.
+ */
+function deliverAlerts(props, ids, now) {
+  const url = props.getProperty("APP_URL");
+  const token = props.getProperty("APP_TOKEN");
+  if (!url || !token) {
+    return;
+  }
+  const done = pruneExported(JSON.parse(props.getProperty("DELIVERED") || "{}"), now);
+  let sent = 0;
+  let failed = 0;
+  for (const id of selectNew(ids, done).slice(0, MAX_DELIVERIES)) {
+    const message = Gmail.Users.Messages.get("me", id, { format: "full" });
+    const request = deliverRequest(url, token, buildRecord(message, decodeBase64Url));
+    const status = UrlFetchApp.fetch(request.url, request.options).getResponseCode();
+    if (delivered(status)) {
+      done[id] = now.getTime();
+      props.setProperty("DELIVERED", JSON.stringify(pruneExported(done, now)));
+      sent += 1;
+    } else {
+      failed += 1;
+    }
+  }
+  console.log(`alerts.deliver sent=${sent} failed=${failed}`);
 }
 
 /** Start the retrieval run after an export when a start slot is due (ADR-0037). */

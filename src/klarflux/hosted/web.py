@@ -21,6 +21,8 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from klarflux.ai import ModelError
 from klarflux.hosted import cv, decisions, employer_check, views
+from klarflux.hosted.alert_pages import PATH as ALERTS_PATH
+from klarflux.hosted.alert_pages import add_alert_inbox
 from klarflux.hosted.cv_pages import add_cv_pages
 from klarflux.hosted.database import Database, StaleStorageError
 from klarflux.hosted.profile_pages import add_profile_pages
@@ -73,6 +75,9 @@ class Config:
     """Who splits an uploaded CV; without one the page takes no upload."""
     demo: bool = False
     """The open demo: every page says that its records are invented."""
+    alerts_token: str | None = None
+    alerts_user: str | None = None
+    """The token of the alert export and the user its alerts belong to (``alert_pages``)."""
 
 
 def same_origin(request: Request) -> bool:
@@ -123,7 +128,8 @@ class Site:
 def _add_basics(app: FastAPI, site: Site) -> None:
     @app.middleware("http")
     async def guard(request: Request, call_next: RequestResponseEndpoint) -> Response:
-        if request.method == "POST" and not same_origin(request):
+        form = request.method == "POST" and request.url.path != ALERTS_PATH
+        if form and not same_origin(request):
             return Response(status_code=403)
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
@@ -285,4 +291,5 @@ def create_app(config: Config) -> FastAPI:
     add_source_pages(app, site)
     add_profile_pages(app, site)
     add_cv_pages(app, site)
+    add_alert_inbox(app, site)
     return app
