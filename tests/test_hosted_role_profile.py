@@ -37,9 +37,11 @@ def test_a_step_reads_the_profile_of_the_records_with_a_version() -> None:
 
 
 def test_the_page_saves_the_profile_for_its_user_only(client: TestClient) -> None:
+    assert "Gespeichert am" not in client.get("/profile", headers=ANNA).text
     saved = client.post("/profile/role-profile", data={"text": "product roles"}, headers=FORM)
     assert saved.status_code == 200
     assert "product roles</textarea>" in client.get("/profile", headers=ANNA).text
+    assert "Gespeichert am " in client.get("/profile", headers=ANNA).text
     assert "product roles</textarea>" not in client.get("/profile", headers=BEN).text
 
 
