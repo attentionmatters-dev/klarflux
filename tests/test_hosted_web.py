@@ -230,7 +230,7 @@ def test_the_demo_shows_invented_postings_only() -> None:
     assert "Vollständig" in demo.get("/runs").text
     assert "Himalayas" in demo.get("/sources").text
     page = demo.get("/").text
-    key = page.split('action="/employers/check">', 1)[1].split('value="', 1)[1].split('"', 1)[0]
+    key = page.split('action="/employers/check"', 1)[1].split('value="', 1)[1].split('"', 1)[0]
     form = {"posting_key": key}
     demo.post("/employers/check", data=form, headers={"origin": "http://testserver"})
     assert "Erfundenes Beispiel" in demo.get("/").text
