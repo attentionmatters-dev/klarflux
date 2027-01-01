@@ -1,12 +1,9 @@
 :root { --ink: #13263b; --soft: #3f5566; --ground: #eeede9; --card: #fff; --line: #d9d7d0; --link: #1f5f70; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 "Fira Sans", system-ui, sans-serif; }
-header, main { max-width: 760px; margin: 0 auto; padding: 16px; }
+header, main, .sub { max-width: 760px; margin: 0 auto; padding: 16px; }
 header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .brand { margin: 0; font-weight: 800; font-size: 26px; letter-spacing: -0.5px; }
-nav { display: flex; flex-wrap: wrap; gap: 8px; }
-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 22px; color: var(--ink); background: var(--card); font-weight: 600; text-decoration: none; }
-nav a[aria-current] { background: var(--ink); color: #fff; }
 a { color: var(--link); }
 h1 { font-size: 22px; margin: 8px 0 16px; }
 h2 { font-size: 18px; margin: 0; }
@@ -32,3 +29,16 @@ a.button.primary { background: var(--ink); color: #fff; font-weight: 600; }
 textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ink); border-radius: 8px; font: inherit; }
 .check { margin: 12px 0; padding: 12px; border-radius: 8px; background: var(--paper, #EEEDE9); }
 .demo { margin: 0; padding: 8px 16px; background: #1d1d1b; color: #fff; font-size: 14px; text-align: center; }
+.tabs { display: flex; gap: 4px; }
+.tabs a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 22px; color: var(--soft); font-weight: 600; text-decoration: none; }
+.tabs a[aria-current] { background: var(--ink); color: #fff; }
+.sub { display: flex; gap: 20px; padding-top: 0; padding-bottom: 0; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.sub a { display: inline-flex; align-items: center; min-height: 44px; color: var(--soft); font-weight: 600; text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+.sub a[aria-current] { color: var(--ink); border-bottom-color: var(--ink); }
+@media (max-width: 640px) {
+  body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  header { padding-bottom: 8px; }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; gap: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+  .tabs a { flex: 1; min-height: 48px; padding: 0 4px; border-radius: 12px; }
+}
+@media (max-width: 640px) { .brand { font-size: 22px; } .demo { font-size: 13px; padding: 6px 12px; } }
