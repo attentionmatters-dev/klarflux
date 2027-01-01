@@ -42,3 +42,9 @@ textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid
   .tabs a { flex: 1; min-height: 48px; padding: 0 4px; border-radius: 12px; }
 }
 @media (max-width: 640px) { .brand { font-size: 22px; } .demo { font-size: 13px; padding: 6px 12px; } }
+form.plain { border-top: 0; padding-top: 0; }
+button.quiet { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; }
+summary { min-height: 44px; display: flex; align-items: center; color: var(--link); cursor: pointer; }
+details[open] summary { color: var(--soft); }
+.actions.three { display: grid; grid-template-columns: repeat(3, 1fr); }
+.actions.three > * { justify-content: center; padding: 0 8px; }

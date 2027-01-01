@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Hosted app: a posting in the list shows its three decisions side by side; the field for a reason or question opens on request and the employer check is a quiet link.
 - Hosted app: the navigation has three areas (*Stellen*, *Bewerbungen*, *Profil*) with the other pages as tabs inside them; on a phone the areas sit in a bar at the bottom.
 
 ### Added
