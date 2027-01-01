@@ -39,7 +39,7 @@ def test_the_run_reads_the_alerts_delivered_to_a_user(tmp_path: Path) -> None:
     assert database.load(ben)[0].runs[-1].postings_found == 0
 
 
-def test_the_job_looks_up_the_texts_of_alert_postings(
+def test_the_job_looks_up_alert_texts_and_drive_times(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     asked: list[str] = []
@@ -51,3 +51,4 @@ def test_the_job_looks_up_the_texts_of_alert_postings(
     monkeypatch.setattr(runs, "run_all", run_all)
     assert job.main(env(tmp_path)) == 0
     assert "alert_texts" in asked
+    assert "drive_times" in asked
