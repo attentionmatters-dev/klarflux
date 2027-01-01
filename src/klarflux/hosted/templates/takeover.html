@@ -5,7 +5,6 @@
 {% if demo %}
 <p>In der Demo gibt es nichts zu übernehmen. Die Daten hier sind erfunden.</p>
 {% elif counts %}
-<p>Das steht in der Datei. Vergleiche die Zahlen mit deiner Tabelle, bevor du übernimmst.</p>
 <table>
 <thead><tr><th>Was</th><th>In der Datei</th><th>Schon in der App</th></tr></thead>
 <tbody>
@@ -13,7 +12,6 @@
 {% endfor %}</tbody>
 </table>
 {% if invalid %}<p><strong>{{ invalid }} Zeilen der Datei ließen sich nicht lesen.</strong> Sie werden nicht übernommen.</p>{% endif %}
-<p>Deine Tabelle bleibt, wie sie ist. Was du in der App schon entschieden hast, bleibt erhalten.</p>
 <form method="post" action="/takeover/confirm">
 <div class="actions"><button class="primary">Übernehmen</button></div>
 </form>
@@ -21,15 +19,12 @@
 <button class="quiet">Datei verwerfen</button>
 </form>
 {% else %}
-<p>Hier holst du deine Stellen, Entscheidungen, Bewerbungen, Regeln und Quellen aus der klarflux-Tabelle in die App.</p>
 <article class="card">
 <h2>Tabelle hochladen</h2>
-<p>Lade die Tabelle in Google Sheets als Excel-Datei (.xlsx) herunter und wähle sie hier aus.</p>
 <form method="post" action="/takeover/upload" enctype="multipart/form-data">
-<label>Excel-Datei, höchstens 20 MB
+<label>klarflux-Tabelle als Excel-Datei (.xlsx)
 <input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
-<p>Danach siehst du zuerst die Zahlen. Übernommen wird erst, wenn du es bestätigst.</p>
-<div class="actions"><button class="primary">Hochladen und prüfen</button></div>
+<div class="actions"><button class="primary">Prüfen</button></div>
 </form>
 </article>
 {% endif %}
