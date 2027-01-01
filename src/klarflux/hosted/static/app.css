@@ -48,3 +48,13 @@ summary { min-height: 44px; display: flex; align-items: center; color: var(--lin
 details[open] summary { color: var(--soft); }
 .actions.three { display: grid; grid-template-columns: repeat(3, 1fr); }
 .actions.three > * { justify-content: center; padding: 0 8px; }
+.decide { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.decide > details > summary { justify-content: center; min-height: 44px; border: 1px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); list-style: none; }
+.decide > details > summary::-webkit-details-marker { display: none; }
+.decide > .dismiss { grid-column: 1; grid-row: 1; } .decide > .ask { grid-column: 2; grid-row: 1; } .decide > .apply { grid-column: 3; grid-row: 1; }
+.decide > .apply, .decide > .apply button { width: 100%; justify-content: center; }
+.decide > details[open] { grid-column: 1 / -1; grid-row: 2; }
+.decide > details[open] > summary { border-style: dashed; color: var(--soft); }
+.decide > details[open] > summary::after { content: " schließen"; white-space: pre; }
+.decide form { display: flex; flex-direction: column; gap: 10px; margin: 0; padding-top: 10px; }
+.decide > form.apply { padding-top: 0; }
