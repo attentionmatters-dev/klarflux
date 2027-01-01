@@ -397,8 +397,8 @@ def test_the_shortlist_shows_the_matched_role_name() -> None:
 
 
 def test_long_texts_keep_every_batch_within_the_text_limit() -> None:
-    long_text = "x" * (MAX_BATCH_TEXT // 3)
-    model = replies(*SAME_FOR_TEN[:3])
+    long_text = "x" * (MAX_BATCH_TEXT // 4)
+    model = replies(*SAME_FOR_TEN[:4])
     outcome = judge(
         [item(n) for n in range(1, 8)],
         [name("Solutions Engineer")],
@@ -408,5 +408,5 @@ def test_long_texts_keep_every_batch_within_the_text_limit() -> None:
         Decimal(100),
         text_for=lambda p: long_text,
     )
-    assert [prompt.count(long_text) for prompt in model.prompts] == [3, 3, 1]
+    assert [prompt.count(long_text) for prompt in model.prompts] == [4, 3]
     assert len(outcome.matches) == 7

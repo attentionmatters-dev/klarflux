@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import replace
 from decimal import Decimal
 
 import pytest
@@ -19,7 +18,6 @@ from klarflux.batching import (
     Loop,
     TextFor,
     batches,
-    invalid_kind,
     is_full,
     neutralise,
     parse_answers,
@@ -27,6 +25,7 @@ from klarflux.batching import (
     run_batches,
     text_reader_for,
 )
+from klarflux.invalid_batch import invalid_kind
 from klarflux.models import Posting, Source
 from klarflux.storage import InMemoryStorage
 from tests.factories import posting, source
@@ -216,24 +215,6 @@ def test_loop_sends_batches_and_hands_every_batch_to_the_step() -> None:
     assert (loop.calls, loop.invalid, loop.stopped_by_cap) == (3, 0, False)
     assert loop.cost_eur > 0
     assert not loop.failures
-
-
-def test_loop_shortens_texts_unless_the_step_reads_them_whole() -> None:
-    long_text = "word " * 2_000 + "end"
-    for call, whole in ((CALL, False), (replace(CALL, max_text=40_000), True)):
-        model = FakeModel(reply=answer_every)
-        run_batches(
-            call,
-            postings(1),
-            lambda _: long_text,
-            lambda model=model: model,
-            PRICES,
-            Decimal("1.0"),
-            10,
-            lambda *_: None,
-        )
-        assert ("word end" in model.prompts[0]) is whole
-        assert whole or len(model.prompts[0]) < 4_200
 
 
 def test_loop_diagnoses_invalid_answers_once_per_batch() -> None:

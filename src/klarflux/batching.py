@@ -10,7 +10,6 @@ entry, and what is stored for a posting without one, stays with each step.
 
 from __future__ import annotations
 
-import json
 import re
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -20,10 +19,10 @@ from typing import Protocol
 
 from pydantic import ValidationError
 
-from klarflux.ai import Completion, Model, ModelError, Prices
+from klarflux.ai import Model, ModelError, Prices
 from klarflux.answer_array import answer_items
 from klarflux.budget import BUDGET, MAX_FAILED_CALLS
-from klarflux.invalid_batch import log_invalid_batch
+from klarflux.invalid_batch import invalid_kind, log_invalid_batch
 from klarflux.models import Posting, Source
 from klarflux.sanitize import clean_text
 from klarflux.storage import Storage
@@ -181,28 +180,6 @@ def parse_answers[Entry: Numbered](
         if 1 <= entry.id <= count and numbers[entry.id] == 1 and valid(entry):
             entries[entry.id] = entry
     return entries
-
-
-def invalid_kind(completion: Completion, answers: Mapping[int, object]) -> str:
-    """Why a batch has postings without a valid answer, without its content (P8)."""
-    if completion.stop_reason == "max_tokens":
-        return "truncated"
-    match = re.search(r"\[.*\]", completion.text, re.DOTALL)
-    if not match:
-        return "no-list"
-    try:
-        items = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return "json"
-    if isinstance(items, list):
-        numbers = Counter(
-            item.get("id")
-            for item in items
-            if isinstance(item, dict) and type(item.get("id")) is int
-        )
-        if any(n > 1 for n in numbers.values()):
-            return "duplicate"  # a number answered twice is discarded (#201)
-    return "partial"
 
 
 @dataclass(frozen=True)

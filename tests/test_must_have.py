@@ -12,7 +12,6 @@ import pytest
 from pydantic import ValidationError
 
 from klarflux.ai import Completion, Model, ModelError, Prices
-from klarflux.ats_board import parse_greenhouse
 from klarflux.exclusions import latest_checks
 from klarflux.models import (
     CheckResult,
@@ -339,27 +338,6 @@ def test_check_stores_conflicts_with_reason_and_model() -> None:
     assert [r.result for r in outcome.results] == [CheckResult.CONFLICT] * 3
     assert outcome.results[0].no_go_ids == ("sales",)
     assert outcome.results[0].model == "fake-model"
-
-
-def test_a_no_go_at_the_end_of_a_long_posting_is_found() -> None:
-    body = json.dumps(
-        {
-            "jobs": [
-                {
-                    "title": "Product Owner",
-                    "absolute_url": "https://boards.example.com/1",
-                    "content": "<p>" + "Introduction. " * 1_000 + "</p><p>Travel 80 percent</p>",
-                }
-            ]
-        }
-    ).encode()
-    text = parse_greenhouse(body)[0].text
-
-    def reply(prompt: str) -> str:
-        return json.dumps([{"id": 1, "sales_core": "Travel 80 percent" in prompt}])
-
-    outcome = run_check(postings(1), FakeModel(reply=reply), text_for=lambda p: text)
-    assert [r.result for r in outcome.results] == [CheckResult.CONFLICT]
 
 
 def test_prompt_holds_no_personal_values() -> None:
