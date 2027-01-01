@@ -50,12 +50,15 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.4"
+          enable-cache: false
 
+      # Only locked wheels and no build, so no unpinned build tool runs in this job.
       - name: Install dependencies from lock file
-        run: uv sync --locked --no-dev
+        run: uv sync --locked --no-dev --no-install-project --no-build
 
       - name: Retrieve postings
         env:
+          PYTHONPATH: src
           KLARFLUX_BUFFER_FOLDER_ID: ${{ secrets.KLARFLUX_BUFFER_FOLDER_ID }}
           KLARFLUX_SHEET_ID: ${{ secrets.KLARFLUX_SHEET_ID }}
           KLARFLUX_ROLE_PROFILE_ID: ${{ secrets.KLARFLUX_ROLE_PROFILE_ID }}
@@ -81,7 +84,7 @@ jobs:
           KLARFLUX_DRIVE_TIME_MAX_LOOKUPS: ${{ vars.KLARFLUX_DRIVE_TIME_MAX_LOOKUPS }}
           KLARFLUX_RUN_TRIGGER: ${{ inputs.trigger }}
           KLARFLUX_OUTCOME_FILE: figures.prom
-        run: uv run --no-dev python -m klarflux.retrieve
+        run: uv run --no-sync python -m klarflux.retrieve
 
       - name: Keep the outcome figures
         id: figures

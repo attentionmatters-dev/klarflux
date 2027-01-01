@@ -29,7 +29,10 @@ jobs:
         uses: attentionmatters-dev/quality-gate@a04f423c3bfa19fd36ae6a354d2af0b62119176b # v1.0.1
 
       - name: Install dependencies from lock file
-        run: uv sync --locked
+        run: |
+          # As in the daily run first, so that a package without a wheel fails here.
+          uv sync --locked --no-dev --no-install-project --no-build
+          uv sync --locked
 
       - name: Tests and quality gate
         run: tools/check.sh
