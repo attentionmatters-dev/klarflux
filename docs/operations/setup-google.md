@@ -117,6 +117,8 @@ To let the export start the run:
 
 Without `GITHUB_TOKEN`, the export works as before and starts no run.
 
+To let the export deliver the alerts to the hosted app as well (spec [Hosted app](../specs/hosted-app.md), behaviour 6): replace the three script files as in step 4, then add the script properties `APP_URL` with the address of the app ending in `/inbound/alerts` and `APP_TOKEN` with the token the app expects. *Executions* then shows a line `alerts.deliver sent=… failed=…` per export. A message the app did not take is tried again with the next export. The buffer folder and the daily run stay as they are. Without both properties nothing is delivered.
+
 Each run shows a summary at the top of its run page (*Actions → Retrieve postings → a run*): run ID, trigger, status, error type and counts, never posting content. When a run fails, GitHub sends an e-mail to the account that started it, which for the daily run is the token's owner; the summary is one click away from it.
 
 To pause the daily run, remove `GITHUB_TOKEN` from the script properties, or open *Actions → Retrieve postings → ⋯ → Disable workflow*; *Enable workflow* resumes it.

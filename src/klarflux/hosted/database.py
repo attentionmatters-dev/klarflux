@@ -24,9 +24,11 @@ from sqlalchemy import (
     JSON,
     Boolean,
     Column,
+    Date,
     Engine,
     ForeignKey,
     Integer,
+    LargeBinary,
     MetaData,
     String,
     Table,
@@ -58,6 +60,17 @@ records = Table(
     Column("position", Integer, primary_key=True),
     Column("payload", JSON, nullable=False),
 )
+
+
+alert_files = Table(
+    "alert_file",
+    metadata,
+    Column("user_id", ForeignKey("app_user.user_id", ondelete="CASCADE"), primary_key=True),
+    Column("message_id", String(200), primary_key=True),
+    Column("received_on", Date, nullable=False),
+    Column("body", LargeBinary, nullable=False),
+)
+"""Job alerts as the export delivered them, kept for a few days (``alert_inbox``)."""
 
 
 class StaleStorageError(StorageError):
@@ -142,6 +155,7 @@ class Database:
         """Remove a user with all their records."""
         with self.engine.begin() as connection:
             connection.execute(delete(records).where(records.c.user_id == user_id))
+            connection.execute(delete(alert_files).where(alert_files.c.user_id == user_id))
             connection.execute(delete(users).where(users.c.user_id == user_id))
 
     def load(self, user_id: int) -> tuple[HostedStorage, int]:

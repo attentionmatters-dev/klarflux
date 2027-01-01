@@ -13,6 +13,8 @@ const MAX_REMEMBERED = 260;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RUN_START_HOURS = [6, 12, 18];
 const DEFAULT_WORKFLOW = "retrieve-postings.yml";
+/** Most records delivered to the hosted app in one export, to stay within the script's time. */
+const MAX_DELIVERIES = 40;
 
 /** Point in time before which buffer files are deleted. */
 function retentionCutoff(now, days = RETENTION_DAYS) {
@@ -118,6 +120,25 @@ function dispatchRequest(repository, workflow, token) {
   };
 }
 
+/** Request that delivers one alert record to the hosted app; the token stays out of logs. */
+function deliverRequest(url, token, record) {
+  return {
+    url,
+    options: {
+      method: "post",
+      contentType: "application/json",
+      headers: { Authorization: `Bearer ${token}` },
+      payload: JSON.stringify(record),
+      muteHttpExceptions: true,
+    },
+  };
+}
+
+/** Whether the hosted app took a delivered record: newly (201) or once more (200). */
+function delivered(status) {
+  return status === 200 || status === 201;
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
     RETENTION_DAYS,
@@ -132,7 +153,10 @@ if (typeof module !== "undefined") {
     buildRecord,
     RUN_START_HOURS,
     DEFAULT_WORKFLOW,
+    MAX_DELIVERIES,
     dueRunSlot,
     dispatchRequest,
+    deliverRequest,
+    delivered,
   };
 }

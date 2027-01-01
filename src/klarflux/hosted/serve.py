@@ -55,9 +55,15 @@ def config(env: Mapping[str, str]) -> Config:
         invited=len(db.invited_users()),
         employer_check=researcher is not None,
         cv_upload=splitter is not None,
+        alerts=bool(env.get("KLARFLUX_ALERTS_TOKEN") and env.get("KLARFLUX_ALERTS_USER")),
     )
     return Config(
-        db, version=env.get("APP_COMMIT", "unknown"), researcher=researcher, splitter=splitter
+        db,
+        version=env.get("APP_COMMIT", "unknown"),
+        researcher=researcher,
+        splitter=splitter,
+        alerts_token=env.get("KLARFLUX_ALERTS_TOKEN") or None,
+        alerts_user=env.get("KLARFLUX_ALERTS_USER") or None,
     )
 
 
