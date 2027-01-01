@@ -10,6 +10,24 @@
 <p class="tags"><span class="tag {% if r.status.value == 'succeeded' %}good{% else %}bad{% endif %}">{{ {"succeeded": "Vollständig", "partial": "Teilweise", "failed": "Fehlgeschlagen"}.get(r.status.value, r.status.value) }}</span>
 <span class="meta">{{ r.started_at.strftime("%d.%m. %H:%M") }} UTC</span></p>
 <p>{{ r.sources_queried }} Quellen, {{ r.postings_new }} neue Stellen, {{ r.postings_filtered }} aussortiert, {{ r.shortlist_entries }} auf der Liste.{% if r.failed_sources %} {{ r.failed_sources }} Quellen ausgefallen.{% endif %}{% if r.errors %} {{ r.errors }} Fehler.{% endif %}</p>
+<details>
+<summary>Einzelheiten</summary>
+<table>
+<tbody>
+<tr><td>Stellen gefunden</td><td>{{ r.postings_found }}</td></tr>
+<tr><td>davon mit Anzeigentext</td><td>{{ r.postings_with_text }}</td></tr>
+<tr><td>Alert-Texte gesucht</td><td>{{ r.alert_lookups_tried }}</td></tr>
+<tr><td>Alert-Texte gefunden</td><td>{{ r.alert_lookups_found }}</td></tr>
+<tr><td>Passung bewertet</td><td>{{ r.postings_classified }}</td></tr>
+<tr><td>Ausschlusskriterien geprüft</td><td>{{ r.must_have_checked }}</td></tr>
+<tr><td>Offen ohne Text</td><td>{{ r.title_triage }}</td></tr>
+<tr><td>Warten auf Text</td><td>{{ r.waiting_for_text }}</td></tr>
+<tr><td>KI-Kosten</td><td>{{ "%.2f"|format(r.cost_eur) }} €</td></tr>
+<tr><td>Fehler</td><td>{{ r.errors }}</td></tr>
+</tbody>
+</table>
+{% if r.error_types %}<p class="meta">{{ r.error_types|join(", ") }}</p>{% endif %}
+</details>
 </article>
 {% endfor %}
 {% if not demo %}<p class="meta">Du hast bisher mit der klarflux-Tabelle gearbeitet? <a href="/takeover">Daten aus der Tabelle übernehmen</a></p>
