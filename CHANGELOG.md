@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Hosted app: the run looks up the text of a posting from a job alert on the employer's job board and judges it against the role profile of the user, as the run on the sheet does.
 - Hosted app: the search profile page shows the day the role profile was saved, so saving has a visible result.
 - Hosted app: the list offers one text field for a reason or a question and the three decisions again. The fixed reasons to pick from are gone from the page (owner's decision, 2027-01-01); spec behaviour 9 says so.
 - Hosted app: a posting in the list shows its three decisions side by side; the field for a reason or question opens on request and the employer check is a quiet link.
