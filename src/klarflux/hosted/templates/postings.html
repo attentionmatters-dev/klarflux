@@ -4,6 +4,7 @@
 <h1>{{ entries|length }} offene Stellen</h1>
 {% if not entries %}
 <p>Im Moment ist nichts offen. Neue Stellen erscheinen nach dem nächsten Lauf.</p>
+{% if not demo %}<p class="meta">Du hast bisher mit der klarflux-Tabelle gearbeitet? <a href="/takeover">Daten aus der Tabelle übernehmen</a></p>{% endif %}
 {% endif %}
 {% for e in entries %}
 <article class="card{% if e.running %} muted{% endif %}">

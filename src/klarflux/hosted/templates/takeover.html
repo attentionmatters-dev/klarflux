@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Daten übernehmen · klarflux{% endblock %}
+{% block main %}
+<h1>Daten übernehmen</h1>
+{% if demo %}
+<p>In der Demo gibt es nichts zu übernehmen. Die Daten hier sind erfunden.</p>
+{% elif counts %}
+<table>
+<thead><tr><th>Was</th><th>In der Datei</th><th>Schon in der App</th></tr></thead>
+<tbody>
+{% for tab, label in labels.items() %}<tr><td>{{ label }}</td><td>{{ counts[tab] }}</td><td>{{ held[tab] }}</td></tr>
+{% endfor %}</tbody>
+</table>
+{% if invalid %}<p><strong>{{ invalid }} Zeilen der Datei ließen sich nicht lesen.</strong> Sie werden nicht übernommen.</p>{% endif %}
+<form method="post" action="/takeover/confirm">
+<div class="actions"><button class="primary">Übernehmen</button></div>
+</form>
+<form method="post" action="/takeover/discard" class="plain">
+<button class="quiet">Datei verwerfen</button>
+</form>
+{% else %}
+<article class="card">
+<h2>Tabelle hochladen</h2>
+<form method="post" action="/takeover/upload" enctype="multipart/form-data">
+<label>klarflux-Tabelle als Excel-Datei (.xlsx)
+<input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
+<div class="actions"><button class="primary">Prüfen</button></div>
+</form>
+</article>
+{% endif %}
+{% endblock %}

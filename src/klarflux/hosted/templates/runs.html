@@ -12,4 +12,5 @@
 <p>{{ r.sources_queried }} Quellen, {{ r.postings_new }} neue Stellen, {{ r.postings_filtered }} aussortiert, {{ r.shortlist_entries }} auf der Liste.{% if r.failed_sources %} {{ r.failed_sources }} Quellen ausgefallen.{% endif %}{% if r.errors %} {{ r.errors }} Fehler.{% endif %}</p>
 </article>
 {% endfor %}
-{% endblock %}
+{% if not demo %}<p class="meta">Du hast bisher mit der klarflux-Tabelle gearbeitet? <a href="/takeover">Daten aus der Tabelle übernehmen</a></p>
+{% endif %}{% endblock %}
