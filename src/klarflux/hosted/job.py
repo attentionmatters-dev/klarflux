@@ -19,7 +19,7 @@ from collections.abc import Mapping
 
 from klarflux.hosted import alert_inbox, runs, serve, steps
 from klarflux.logging import guarded
-from klarflux.run_steps import board_step, sitemap_step
+from klarflux.run_steps import board_step, drive_time_step, sitemap_step
 
 
 def main(env: Mapping[str, str] | None = None) -> int:
@@ -29,6 +29,7 @@ def main(env: Mapping[str, str] | None = None) -> int:
         lambda user: alert_inbox.files(database, user),
         sitemaps=sitemap_step,
         boards=board_step,
+        drive_times=drive_time_step,
         alert_texts=steps.alert_text_step,
         must_have=steps.must_have_step,
         role_fit=steps.role_fit_step,

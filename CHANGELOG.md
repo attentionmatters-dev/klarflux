@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Hosted app: the run looks up drive times to new workplaces when the key of the route service is set, so the presence limit of the user works as in the run on the sheet.
 - Hosted app: the page of the runs shows per run what its steps did: postings with text, alert texts looked up and found, postings judged, AI cost and the kinds of errors.
 - Hosted app: the run looks up the text of a posting from a job alert on the employer's job board and judges it against the role profile of the user, as the run on the sheet does.
 - Hosted app: the search profile page shows the day the role profile was saved, so saving has a visible result.
