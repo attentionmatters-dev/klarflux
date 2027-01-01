@@ -29,6 +29,7 @@ def main(env: Mapping[str, str] | None = None) -> int:
         lambda user: alert_inbox.files(database, user),
         sitemaps=sitemap_step,
         boards=board_step,
+        alert_texts=steps.alert_text_step,
         must_have=steps.must_have_step,
         role_fit=steps.role_fit_step,
         work_models=steps.work_model_step,

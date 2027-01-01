@@ -69,3 +69,4 @@ def test_with_a_profile_and_no_key_the_step_notes_the_missing_model(
     assert step.notices == [NOTICE_NO_MODEL]
     assert steps.work_model_step(storage, TODAY, lambda _source, _key: None).errors == {}
     assert steps.must_have_step(storage, TODAY, lambda _source, _key: None).errors == {}
+    assert steps.alert_text_step(storage, TODAY).errors == {}
