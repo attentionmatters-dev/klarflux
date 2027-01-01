@@ -413,8 +413,8 @@ def test_posting_text_unescapes_encoded_html() -> None:
 
 
 def test_posting_text_is_shortened() -> None:
-    text = posting_text(posting_page("word " * 2000))
-    assert len(text) == 4000
+    text = posting_text(posting_page("word " * 20_000))
+    assert len(text) == 40_000
     assert text.endswith("…")
 
 

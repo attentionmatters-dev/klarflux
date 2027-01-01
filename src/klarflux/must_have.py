@@ -8,7 +8,8 @@ result is ``conflict`` with the no-gos and a reason, ``unclear`` or ``clear``;
 learnable requirements are recorded as a growth area.
 
 Unknown never conflicts (P9): a fact the posting does not state never leads to
-a conflict, and a posting without readable text is ``unclear``. The prompt is
+a conflict, and a posting without readable text is ``unclear``. The check reads
+the whole text, since travel and presence often stand at its end. The prompt is
 code and holds no personal values; the no-gos are applied in code only. Posting
 texts are passed to the model only, never stored or logged (P8). A conflict
 leaves the posting out of the shortlist (#257, ``klarflux.exclusions``).
@@ -41,6 +42,7 @@ from klarflux.models import (
     Verdict,
 )
 from klarflux.must_have_facts import Facts, Nearby, compare
+from klarflux.posting_page import MAX_POSTING_TEXT
 
 NOT_STATED = "not_stated"
 """Work mode of a checked text that names none (#308)."""
@@ -211,6 +213,7 @@ def check(
         MAX_TOKENS,
         lambda batch, texts: build_prompt(batch, [text or "" for text in texts]),
         parse_facts,
+        max_text=MAX_POSTING_TEXT,
     )
     loop = run_batches(
         call,

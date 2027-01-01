@@ -25,10 +25,14 @@ from klarflux.answer_array import answer_items
 from klarflux.budget import BUDGET, MAX_FAILED_CALLS
 from klarflux.invalid_batch import log_invalid_batch
 from klarflux.models import Posting, Source
+from klarflux.sanitize import clean_text
 from klarflux.storage import Storage
 
 MAX_BATCH_TEXT = 16_000
 """Characters of posting text per batch; long texts make batches smaller (#176)."""
+
+SHORT_TEXT = 4_000
+"""Characters of one posting text a model step gets by default: enough to judge a role."""
 
 TextFor = Callable[[Posting], str | None]
 """Gives the posting text of a posting, or ``None`` where there is none."""
@@ -211,6 +215,8 @@ class Call[Entry: Numbered]:
     max_tokens: int
     prompt: Callable[[list[Posting], list[str | None]], str]
     parse: Callable[[str, int], dict[int, Entry]]
+    max_text: int = SHORT_TEXT
+    """Characters of one posting text the step gets; the must-have check reads it whole."""
 
 
 type Handle[Entry] = Callable[[Model, list[Posting], list[str | None], Mapping[int, Entry]], None]
@@ -256,6 +262,10 @@ def run_batches[Entry: Numbered](
     loop = Loop()
     done = 0
 
+    def shortened(posting: Posting) -> str | None:
+        text = text_for(posting) if text_for else None
+        return clean_text(text, call.max_text) if text else text
+
     def skip(posting: Posting) -> None:
         nonlocal done
         done += 1
@@ -263,7 +273,7 @@ def run_batches[Entry: Numbered](
             without_text(posting)
 
     skipping = skip if without_text else None
-    pending = batches(postings, text_for, max_count, MAX_BATCH_TEXT, skipping, max_postings)
+    pending = batches(postings, shortened, max_count, MAX_BATCH_TEXT, skipping, max_postings)
     model: Model | None = None
     while done < len(postings) and BUDGET.failed_in_a_row < MAX_FAILED_CALLS:
         if loop.cost_eur >= max_cost_eur or BUDGET.used_up():
