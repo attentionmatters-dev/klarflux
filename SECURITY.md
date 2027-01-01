@@ -6,7 +6,7 @@ Only the current state of `main` is supported. There are no maintained release b
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for a vulnerability. Report it privately through GitHub's private vulnerability reporting: on the repository's **Security** tab, choose **Report a vulnerability**.
+Please do not open a public issue for a vulnerability. Report it privately through GitHub's [private vulnerability reporting](https://github.com/attentionmatters-dev/klarflux/security/advisories/new). The form is also on the repository's **Security** tab under **Report a vulnerability**.
 
 Include what is affected (file, workflow or setting), how to reproduce it and the possible impact. Do not include personal data, credentials or real job postings; synthetic examples are enough.
 
