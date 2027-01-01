@@ -11,7 +11,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
 
 from klarflux.hosted.database import Database
-from klarflux.hosted.records import EmployerCheck, Reputation
+from klarflux.hosted.records import CvEntry, CvStatus, EmployerCheck, HostedStorage, Reputation
 from klarflux.hosted.web import Config, create_app
 from klarflux.models import (
     Posting,
@@ -58,6 +58,31 @@ TITLE_ONLY = [("AI Solutions Consultant", "Lumenwerk AG", "remote")]
 SORTED_OUT = [
     ("Senior Backend Engineer", "Nordkante Software GmbH", "Technische Rolle mit Senior im Titel."),
     ("Vertriebsleiter Außendienst", "Kornfeld Maschinenbau", "70 % Reise, die Grenze ist 25 %."),
+]
+
+
+CV = [
+    (
+        "Feldrain Software GmbH · Product Owner",
+        "2021 bis heute",
+        "Verantwortet ein Portal für Handwerksbetriebe mit 40.000 Nutzern. Hat mit dem "
+        "Entwicklungsteam einen KI-Assistenten für Angebote eingeführt und die Priorisierung "
+        "mit Vertrieb und Support abgestimmt.",
+        CvStatus.CONFIRMED,
+    ),
+    (
+        "Lindenhof Beratung · Projektmanagerin",
+        "2016 bis 2021",
+        "Hat Einführungsprojekte für Mittelständler geleitet, mit Budgets bis 800.000 Euro "
+        "und Teams von bis zu zwölf Personen. Ansprechpartnerin der Geschäftsführung.",
+        CvStatus.CONFIRMED,
+    ),
+    (
+        "Stadtwerke Beispielstadt · Werkstudentin Kundenservice",
+        "2014 bis 2016",
+        "Hat Kundenanfragen beantwortet und die Umstellung auf ein neues Ticketsystem begleitet.",
+        CvStatus.PROPOSED,
+    ),
 ]
 
 
@@ -149,6 +174,18 @@ def _fill(storage: InMemoryStorage, today: date) -> None:
                 exclusion="demo",
             )
         )
+    if isinstance(storage, HostedStorage):
+        storage.cv_entries[:] = [
+            CvEntry(
+                number=n,
+                station=station,
+                period=period,
+                experience=text,
+                status=status,
+                changed_on=today,
+            )
+            for n, (station, period, text, status) in enumerate(CV, start=1)
+        ]
     started = datetime.combine(today, datetime.min.time(), tzinfo=UTC) + timedelta(hours=6)
     storage.append_run(
         Run(

@@ -3,7 +3,8 @@
 The run reads posting texts from the sources and keeps none. A posting found
 with its title only has no text to read, so the user pastes it in before
 applying (spec *Hosted app*, behaviour 9). The employer check is kept per
-employer and reused for 90 days (behaviour 10).
+employer and reused for 90 days (behaviour 10). The entries of the CV are what
+the user confirmed of the uploaded CV (behaviour 2).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from klarflux.models import Record, Text, Url
 from klarflux.storage import InMemoryStorage
 
 MAX_POSTING_TEXT = 40_000
+MAX_CV_EXPERIENCE = 8_000
 
 PostingText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_POSTING_TEXT)
@@ -52,6 +54,27 @@ class EmployerCheck(Record):
     links: tuple[Url, ...] = ()
 
 
+class CvStatus(StrEnum):
+    """Whether the user has looked at an entry of the CV (ADR-0008)."""
+
+    PROPOSED = "proposed"
+    CONFIRMED = "confirmed"
+    REMOVED = "removed"
+
+
+class CvEntry(Record):
+    """One station of the user's CV with what the user did there."""
+
+    number: int
+    station: Text
+    period: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+    experience: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_CV_EXPERIENCE)
+    ]
+    status: CvStatus
+    changed_on: date
+
+
 def employer_key(employer: str) -> str:
     return " ".join(employer.casefold().split())
 
@@ -62,6 +85,7 @@ class HostedStorage(InMemoryStorage):
 
     pasted_texts: list[PastedText] = field(default_factory=list)
     employer_checks: list[EmployerCheck] = field(default_factory=list)
+    cv_entries: list[CvEntry] = field(default_factory=list)
 
     def latest_employer_checks(self) -> dict[str, EmployerCheck]:
         """The check done last per employer, by :func:`employer_key`."""
