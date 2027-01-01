@@ -68,9 +68,11 @@ class Config:
     today: Callable[[], date] = date.today
     researcher: employer_check.Researcher | None = None
     """Who checks employers; without one the pages offer no employer check."""
+    demo: bool = False
+    """The open demo: every page says that its records are invented."""
 
 
-def _same_origin(request: Request) -> bool:
+def same_origin(request: Request) -> bool:
     """A form must come from the application's own pages."""
     origin = request.headers.get("origin") or request.headers.get("referer")
     return origin is not None and urlsplit(origin).netloc == request.headers.get("host")
@@ -118,7 +120,7 @@ class Site:
 def _add_basics(app: FastAPI, site: Site) -> None:
     @app.middleware("http")
     async def guard(request: Request, call_next: RequestResponseEndpoint) -> Response:
-        if request.method == "POST" and not _same_origin(request):
+        if request.method == "POST" and not same_origin(request):
             return Response(status_code=403)
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
@@ -264,6 +266,7 @@ def _add_employer_check(app: FastAPI, site: Site) -> None:
 def create_app(config: Config) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     site = Site(config, Jinja2Templates(directory=HERE / "templates"))
+    site.templates.env.globals["demo"] = config.demo
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     _add_basics(app, site)
     _add_pages(app, site)

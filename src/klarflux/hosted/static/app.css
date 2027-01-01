@@ -31,3 +31,4 @@ a.button { display: inline-flex; align-items: center; min-height: 44px; padding:
 a.button.primary { background: var(--ink); color: #fff; font-weight: 600; }
 textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--ink); border-radius: 8px; font: inherit; }
 .check { margin: 12px 0; padding: 12px; border-radius: 8px; background: var(--paper, #EEEDE9); }
+.demo { margin: 0; padding: 8px 16px; background: #1d1d1b; color: #fff; font-size: 14px; text-align: center; }
