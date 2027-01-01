@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Hosted app: an uploaded CV is split by a model (`klarflux.hosted.cv_split`). Code drops every proposed station, year or task the CV does not say, so nothing invented reaches the user; contact details are left out. Five uploads per user and day. The step has its own synthetic evaluation set (`cv_split`).
 - Hosted app: page *Lebenslauf* (`klarflux.hosted.cv`): an uploaded CV (PDF) is split into stations that the user confirms, corrects or removes; only confirmed entries count and the file is not kept. The upload is offered once a splitter is configured; the open demo shows an invented CV already split.
 - Hosted app: the open demo (`klarflux.hosted.public_demo`): the application without a sign-in, on invented records. Who only looks sees the same showcase; the first change gives a visitor records of their own for one hour. It needs no database and no key and calls no model.
 - Hosted app: page *Suchprofil* (`klarflux.hosted.profile`): the roles searched for, proposed role names to approve or reject, a role added by hand, the search terms for job alerts and the active limits.

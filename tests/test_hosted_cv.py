@@ -165,6 +165,15 @@ def test_a_failed_split_or_file_changes_nothing() -> None:
     assert upload(client, pdf()) == 400
 
 
+def test_uploads_are_limited_per_day_because_each_one_is_a_paid_call() -> None:
+    splitter = FixedSplitter()
+    _, client = app(splitter)
+    codes = [upload(client, pdf()) for _ in range(6)]
+    assert codes == [200] * 5 + [429]
+    assert len(splitter.texts) == 5
+    assert upload(client, b"not a pdf") == 429
+
+
 def test_without_a_splitter_there_is_no_upload() -> None:
     _, client = app(None)
     assert "Hochladen und zerlegen" not in client.get("/cv", headers=ANNA).text

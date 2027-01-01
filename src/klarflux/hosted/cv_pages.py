@@ -1,5 +1,7 @@
 """The page of the CV and its forms (spec *Hosted app*, behaviour 2)."""
 
+from collections import Counter
+from datetime import date
 from typing import TYPE_CHECKING, Annotated
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -12,8 +14,13 @@ if TYPE_CHECKING:
     from klarflux.hosted.web import Site
 
 
+DAILY_UPLOADS = 5
+"""Uploads per user and day; every upload is a paid model call."""
+
+
 def add_cv_pages(app: FastAPI, site: "Site") -> None:
     today = site.config.today
+    uploads: Counter[tuple[int, date]] = Counter()
 
     @app.get("/cv", response_class=HTMLResponse)
     def entries(request: Request) -> HTMLResponse:
@@ -23,13 +30,16 @@ def add_cv_pages(app: FastAPI, site: "Site") -> None:
     @app.post("/cv/upload")
     def upload(request: Request, file: Annotated[UploadFile, File()]) -> RedirectResponse:
         splitter = site.config.splitter
-        site.user(request)
+        user = site.user(request)
         if splitter is None or site.config.demo:
             raise HTTPException(status_code=404)
+        if uploads[user, today()] >= DAILY_UPLOADS:
+            raise HTTPException(status_code=429, detail="daily limit")
         try:
             text = cv.pdf_text(file.file.read(cv.MAX_PDF_BYTES + 1))
         except ValueError:
             raise HTTPException(status_code=400, detail="invalid") from None
+        uploads[user, today()] += 1
         try:
             drafts = splitter.split(text)
         except ModelError:
