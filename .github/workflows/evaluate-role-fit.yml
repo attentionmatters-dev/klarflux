@@ -40,12 +40,15 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.4"
+          enable-cache: false
 
+      # Only locked wheels and no build, so no unpinned build tool runs in this job.
       - name: Install dependencies from lock file
-        run: uv sync --locked --no-dev
+        run: uv sync --locked --no-dev --no-install-project --no-build
 
       - name: Evaluate
         env:
+          PYTHONPATH: src
           KLARFLUX_ANTHROPIC_API_KEY: ${{ secrets.KLARFLUX_ANTHROPIC_API_KEY }}
           RUNS: ${{ inputs.runs }}
           STEPS: ${{ inputs.steps }}
@@ -54,4 +57,4 @@ jobs:
           args=(--runs "$RUNS")
           if [ -n "$STEPS" ]; then args+=(--steps "$STEPS"); fi
           if [ "$MEASURE" = "true" ]; then args+=(--measure); fi
-          uv run --no-dev python -m tools.evaluate "${args[@]}"
+          uv run --no-sync python -m tools.evaluate "${args[@]}"
