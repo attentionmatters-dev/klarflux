@@ -14,7 +14,9 @@ from html.parser import HTMLParser
 
 from klarflux.sanitize import clean_text
 
-MAX_POSTING_TEXT = 4000
+MAX_POSTING_TEXT = 40_000
+"""Characters kept of a posting text, so that even long postings are read whole. How much
+of it a model step gets is set in ``klarflux.batching`` (``Call.max_text``)."""
 
 
 class _PageParser(HTMLParser):

@@ -18,7 +18,6 @@ from klarflux.batching import (
     Loop,
     TextFor,
     batches,
-    invalid_kind,
     is_full,
     neutralise,
     parse_answers,
@@ -26,6 +25,7 @@ from klarflux.batching import (
     run_batches,
     text_reader_for,
 )
+from klarflux.invalid_batch import invalid_kind
 from klarflux.models import Posting, Source
 from klarflux.storage import InMemoryStorage
 from tests.factories import posting, source

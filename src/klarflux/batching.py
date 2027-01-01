@@ -10,7 +10,6 @@ entry, and what is stored for a posting without one, stays with each step.
 
 from __future__ import annotations
 
-import json
 import re
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -20,15 +19,19 @@ from typing import Protocol
 
 from pydantic import ValidationError
 
-from klarflux.ai import Completion, Model, ModelError, Prices
+from klarflux.ai import Model, ModelError, Prices
 from klarflux.answer_array import answer_items
 from klarflux.budget import BUDGET, MAX_FAILED_CALLS
-from klarflux.invalid_batch import log_invalid_batch
+from klarflux.invalid_batch import invalid_kind, log_invalid_batch
 from klarflux.models import Posting, Source
+from klarflux.sanitize import clean_text
 from klarflux.storage import Storage
 
 MAX_BATCH_TEXT = 16_000
 """Characters of posting text per batch; long texts make batches smaller (#176)."""
+
+SHORT_TEXT = 4_000
+"""Characters of one posting text a model step gets by default: enough to judge a role."""
 
 TextFor = Callable[[Posting], str | None]
 """Gives the posting text of a posting, or ``None`` where there is none."""
@@ -179,28 +182,6 @@ def parse_answers[Entry: Numbered](
     return entries
 
 
-def invalid_kind(completion: Completion, answers: Mapping[int, object]) -> str:
-    """Why a batch has postings without a valid answer, without its content (P8)."""
-    if completion.stop_reason == "max_tokens":
-        return "truncated"
-    match = re.search(r"\[.*\]", completion.text, re.DOTALL)
-    if not match:
-        return "no-list"
-    try:
-        items = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return "json"
-    if isinstance(items, list):
-        numbers = Counter(
-            item.get("id")
-            for item in items
-            if isinstance(item, dict) and type(item.get("id")) is int
-        )
-        if any(n > 1 for n in numbers.values()):
-            return "duplicate"  # a number answered twice is discarded (#201)
-    return "partial"
-
-
 @dataclass(frozen=True)
 class Call[Entry: Numbered]:
     """What a step sends to the model for one batch and how it reads the answer."""
@@ -211,6 +192,8 @@ class Call[Entry: Numbered]:
     max_tokens: int
     prompt: Callable[[list[Posting], list[str | None]], str]
     parse: Callable[[str, int], dict[int, Entry]]
+    max_text: int = SHORT_TEXT
+    """Characters of one posting text the step gets; the must-have check reads it whole."""
 
 
 type Handle[Entry] = Callable[[Model, list[Posting], list[str | None], Mapping[int, Entry]], None]
@@ -256,6 +239,10 @@ def run_batches[Entry: Numbered](
     loop = Loop()
     done = 0
 
+    def shortened(posting: Posting) -> str | None:
+        text = text_for(posting) if text_for else None
+        return clean_text(text, call.max_text) if text else text
+
     def skip(posting: Posting) -> None:
         nonlocal done
         done += 1
@@ -263,7 +250,7 @@ def run_batches[Entry: Numbered](
             without_text(posting)
 
     skipping = skip if without_text else None
-    pending = batches(postings, text_for, max_count, MAX_BATCH_TEXT, skipping, max_postings)
+    pending = batches(postings, shortened, max_count, MAX_BATCH_TEXT, skipping, max_postings)
     model: Model | None = None
     while done < len(postings) and BUDGET.failed_in_a_row < MAX_FAILED_CALLS:
         if loop.cost_eur >= max_cost_eur or BUDGET.used_up():
