@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Hosted app: the navigation has three areas (*Stellen*, *Bewerbungen*, *Profil*) with the other pages as tabs inside them; on a phone the areas sit in a bar at the bottom.
+
 ### Added
 
 - Hosted app: page *Lebenslauf* (`klarflux.hosted.cv`): an uploaded CV (PDF) is split into stations that the user confirms, corrects or removes; only confirmed entries count and the file is not kept. The upload is offered once a splitter is configured; the open demo shows an invented CV already split.
