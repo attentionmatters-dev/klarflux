@@ -31,36 +31,16 @@
 <button class="quiet">Arbeitgeber prüfen</button>
 </form>
 {% endif %}
-<div class="decide">
-<details class="dismiss">
-<summary>Verwerfen</summary>
-<form method="post" action="/postings/decision" class="plain">
+<form method="post" action="/postings/decision">
 <input type="hidden" name="posting_key" value="{{ e.posting_key }}">
-<input type="hidden" name="choice" value="dismiss">
-<label>Anmerkung, wenn du magst
-<input type="text" name="text" autocomplete="off"></label>
-<p>Warum passt die Stelle nicht? Ein Tipp auf den Grund verwirft sie.</p>
-<div class="actions">
-{% for code, label in reasons.items() %}<button name="reason_code" value="{{ code.value }}">{{ label }}</button>
-{% endfor %}</div>
-</form>
-</details>
-<details class="ask">
-<summary>Frage</summary>
-<form method="post" action="/postings/decision" class="plain">
-<input type="hidden" name="posting_key" value="{{ e.posting_key }}">
-<p>Was willst du vom Arbeitgeber wissen, bevor du dich bewirbst? klarflux notiert die Frage und legt die Stelle zu deinen Bewerbungen.</p>
-<label>Deine Frage an den Arbeitgeber
-<input type="text" name="text" autocomplete="off" required></label>
-<div class="actions"><button name="choice" value="ask" class="primary">Frage notieren</button></div>
-</form>
-</details>
-{% if e.title_only %}<a class="button primary apply" href="/postings/text?posting_key={{ e.posting_key|urlencode }}">Bewerben</a>
-{% else %}<form method="post" action="/postings/decision" class="plain apply">
-<input type="hidden" name="posting_key" value="{{ e.posting_key }}">
-<button name="choice" value="apply" class="primary">Bewerben</button>
-</form>{% endif %}
+<input type="text" name="text" autocomplete="off" placeholder="Grund oder Frage (optional)" aria-label="Grund oder Frage, optional">
+<div class="actions three">
+<button name="choice" value="dismiss">Verwerfen</button>
+<button name="choice" value="ask">Frage</button>
+{% if e.title_only %}<a class="button primary" href="/postings/text?posting_key={{ e.posting_key|urlencode }}">Bewerben</a>
+{% else %}<button name="choice" value="apply" class="primary">Bewerben</button>{% endif %}
 </div>
+</form>
 </article>
 {% endfor %}
 {% endblock %}
