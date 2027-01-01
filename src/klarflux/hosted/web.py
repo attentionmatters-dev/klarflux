@@ -20,7 +20,8 @@ from pydantic import ValidationError
 from starlette.middleware.base import RequestResponseEndpoint
 
 from klarflux.ai import ModelError
-from klarflux.hosted import employer_check, views
+from klarflux.hosted import cv, employer_check, views
+from klarflux.hosted.cv_pages import add_cv_pages
 from klarflux.hosted.database import Database, StaleStorageError
 from klarflux.hosted.profile_pages import add_profile_pages
 from klarflux.hosted.records import HostedStorage, PastedText, Reputation, employer_key
@@ -68,6 +69,8 @@ class Config:
     today: Callable[[], date] = date.today
     researcher: employer_check.Researcher | None = None
     """Who checks employers; without one the pages offer no employer check."""
+    splitter: cv.Splitter | None = None
+    """Who splits an uploaded CV; without one the page takes no upload."""
     demo: bool = False
     """The open demo: every page says that its records are invented."""
 
@@ -274,4 +277,5 @@ def create_app(config: Config) -> FastAPI:
     _add_employer_check(app, site)
     add_source_pages(app, site)
     add_profile_pages(app, site)
+    add_cv_pages(app, site)
     return app

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Lebenslauf · klarflux{% endblock %}
+{% block main %}
+<h1>Lebenslauf</h1>
+<p>klarflux zerlegt deinen Lebenslauf in Stationen. Für Suchprofil und Bewertung zählt nur, was du bestätigt hast.</p>
+{% if upload %}
+<article class="card">
+<h2>Lebenslauf hochladen</h2>
+<form method="post" action="/cv/upload" enctype="multipart/form-data">
+<label>PDF, höchstens 2 MB
+<input type="file" name="file" accept="application/pdf" required></label>
+<p>Die Datei selbst wird nicht aufbewahrt. Bestätigte Stationen bleiben bei einem neuen Hochladen erhalten.</p>
+<div class="actions"><button class="primary">Hochladen und zerlegen</button></div>
+</form>
+</article>
+{% elif demo %}
+<p>In der Demo ist ein erfundener Lebenslauf schon zerlegt. Ein eigener lässt sich hier nicht hochladen.</p>
+{% else %}
+<p>Das Hochladen ist noch nicht eingeschaltet.</p>
+{% endif %}
+{% for e in entries %}
+<article class="card">
+<p>{% if e.status == "proposed" %}<span class="tag warm">Vorschlag, noch nicht bestätigt</span>{% else %}<span class="tag good">Bestätigt</span>{% endif %}</p>
+<form method="post" action="/cv/correct">
+<input type="hidden" name="number" value="{{ e.number }}">
+<label>Station
+<input type="text" name="station" required maxlength="200" value="{{ e.station }}" autocomplete="off"></label>
+<label>Zeitraum
+<input type="text" name="period" maxlength="60" value="{{ e.period }}" autocomplete="off"></label>
+<label>Was du dort gemacht hast
+<textarea name="experience" rows="5" required maxlength="8000">{{ e.experience }}</textarea></label>
+<div class="actions"><button>Änderung speichern</button></div>
+</form>
+<form method="post" action="/cv/decision">
+<input type="hidden" name="number" value="{{ e.number }}">
+<div class="actions">
+<button name="decision" value="remove">Entfernen</button>
+{% if e.status == "proposed" %}<button name="decision" value="confirm" class="primary">Bestätigen</button>{% endif %}
+</div>
+</form>
+</article>
+{% else %}
+<p>Noch keine Stationen.</p>
+{% endfor %}
+{% endblock %}
