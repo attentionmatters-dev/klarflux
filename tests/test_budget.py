@@ -158,7 +158,8 @@ def test_warning_without_a_positive_cap_stays_silent() -> None:
 def test_main_ends_normally_with_a_summary_at_the_cap(step_summary: Path) -> None:
     from klarflux.retrieve import main
 
-    store = store_spent("15.00")
+    # main() reads the real clock, so the spending must lie in the current month.
+    store = InMemoryStorage(runs=[past_run(datetime.now(UTC), "15.00", "earlier-this-month")])
     assert main(lambda folder, sheet: ([], store)) == 0
     text = step_summary.read_text(encoding="utf-8")
     assert "`budget-cap-reached`" in text
