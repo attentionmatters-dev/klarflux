@@ -20,7 +20,7 @@ from pydantic import ValidationError
 from starlette.middleware.base import RequestResponseEndpoint
 
 from klarflux.ai import ModelError
-from klarflux.hosted import cv, employer_check, views
+from klarflux.hosted import cv, decisions, employer_check, views
 from klarflux.hosted.cv_pages import add_cv_pages
 from klarflux.hosted.database import Database, StaleStorageError
 from klarflux.hosted.profile_pages import add_profile_pages
@@ -158,6 +158,7 @@ def _add_pages(app: FastAPI, site: Site) -> None:
             today=site.config.today(),
             can_check=site.config.researcher is not None,
             reputations=REPUTATION_LABELS,
+            reasons=decisions.REASONS,
         )
 
     @app.get("/applications", response_class=HTMLResponse)
@@ -186,7 +187,7 @@ def _add_pages(app: FastAPI, site: Site) -> None:
 
     @app.get("/dismissed", response_class=HTMLResponse)
     def dismissed(request: Request) -> HTMLResponse:
-        return site.page(request, "dismissed", rows=views.dismissed)
+        return site.page(request, "dismissed", rows=views.dismissed, labels=decisions.reason_labels)
 
     @app.get("/runs", response_class=HTMLResponse)
     def runs(request: Request) -> HTMLResponse:
@@ -203,11 +204,15 @@ def _add_actions(app: FastAPI, site: Site) -> None:
         choice: Annotated[str, Form()],
         text: Annotated[str, Form()] = "",
         back: Annotated[str, Form()] = "/",
+        reason_code: Annotated[str, Form()] = "",
     ) -> RedirectResponse:
         def change(storage: HostedStorage) -> None:
             if posting_key not in views.changeable(storage):
                 raise ValueError("not a posting of this user")
-            storage.append_verdicts([views.verdict_for(choice, posting_key, text, today())])
+            verdict = views.verdict_for(choice, posting_key, text, today())
+            record = decisions.record_for(storage, posting_key, choice, reason_code, text, today())
+            storage.append_verdicts([verdict])
+            storage.decisions.append(record)
 
         site.change(request, change)
         return RedirectResponse(BACK.get(back, "/"), status_code=303)
@@ -222,8 +227,10 @@ def _add_actions(app: FastAPI, site: Site) -> None:
             if posting_key not in {e.posting_key for e in views.open_postings(storage)}:
                 raise ValueError("not an open posting")
             pasted = PastedText(posting_key=posting_key, text=posting_text, pasted_on=today())
+            record = decisions.record_for(storage, posting_key, views.APPLY, "", "", today())
             storage.append_pasted_texts([pasted])
             storage.append_verdicts([views.verdict_for(views.APPLY, posting_key, "", today())])
+            storage.decisions.append(record)
 
         site.change(request, change)
         return RedirectResponse("/applications", status_code=303)

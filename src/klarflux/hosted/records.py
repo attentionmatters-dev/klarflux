@@ -4,7 +4,8 @@ The run reads posting texts from the sources and keeps none. A posting found
 with its title only has no text to read, so the user pastes it in before
 applying (spec *Hosted app*, behaviour 9). The employer check is kept per
 employer and reused for 90 days (behaviour 10). The entries of the CV are what
-the user confirmed of the uploaded CV (behaviour 2).
+the user confirmed of the uploaded CV (behaviour 2). Every decision of the user
+is kept with what the system said about the posting then (behaviour 15).
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from typing import Annotated
 
 from pydantic import StringConstraints
 
-from klarflux.models import Record, Text, Url
+from klarflux.models import Record, RoleFit, Text, Url
 from klarflux.storage import InMemoryStorage
 
 MAX_POSTING_TEXT = 40_000
@@ -75,6 +76,55 @@ class CvEntry(Record):
     changed_on: date
 
 
+class Shown(StrEnum):
+    """Where a posting stood when the user decided on it."""
+
+    LIST = "list"
+    TITLE_ONLY = "title_only"
+    SORTED_OUT = "sorted_out"
+    DECIDED = "decided"
+
+
+class DismissReason(StrEnum):
+    """Why the user dismissed a posting, in a form that can be counted."""
+
+    ROLE = "role"
+    LEVEL = "level"
+    PLACE = "place"
+    EMPLOYER = "employer"
+    TERMS = "terms"
+    OTHER = "other"
+
+
+class DecisionRecord(Record):
+    """One decision of the user and what the system said about the posting then.
+
+    Only appended and never rewritten, so a changed decision stands after the
+    one it changed. Version 1 keeps the record and does not learn from it.
+    ``prompt_version`` is the role fit prompt of the application at that
+    moment; the assessment itself names its model and profile version.
+    """
+
+    posting_key: Text
+    decided_on: date
+    choice: Text
+    reason_code: DismissReason | None = None
+    reason: Text | None = None
+    shown: Shown
+    rank: int | None = None
+    listed: int | None = None
+    """How many postings the list held, so that a rank can be read."""
+    fit: RoleFit | None = None
+    said: Text | None = None
+    wildcard: bool = False
+    exclusion: Text | None = None
+    model: Text | None = None
+    profile_version: Text | None = None
+    prompt_version: int
+    rules: Text
+    """Digest of the active rules and no-gos (:func:`klarflux.hosted.decisions.rules_digest`)."""
+
+
 def employer_key(employer: str) -> str:
     return " ".join(employer.casefold().split())
 
@@ -86,6 +136,7 @@ class HostedStorage(InMemoryStorage):
     pasted_texts: list[PastedText] = field(default_factory=list)
     employer_checks: list[EmployerCheck] = field(default_factory=list)
     cv_entries: list[CvEntry] = field(default_factory=list)
+    decisions: list[DecisionRecord] = field(default_factory=list)
 
     def latest_employer_checks(self) -> dict[str, EmployerCheck]:
         """The check done last per employer, by :func:`employer_key`."""
