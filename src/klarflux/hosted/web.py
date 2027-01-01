@@ -35,7 +35,9 @@ from klarflux.storage import StorageError
 HERE = Path(__file__).parent
 BACK = {page: page for page in ("/", "/applications", "/dismissed", "/sorted-out")}
 AUTH_HEADER = "X-Auth-Request-Email"
-CONTENT_SECURITY_POLICY = "default-src 'self'; frame-ancestors 'none'; form-action 'self'"
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+)
 
 REPUTATION_LABELS = {
     Reputation.UNREMARKABLE: "Unauffällig",

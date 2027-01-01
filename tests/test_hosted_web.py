@@ -78,6 +78,12 @@ def client(database: Database) -> TestClient:
     return TestClient(create_app(Config(database, today=lambda: TODAY, version="abc")))
 
 
+def test_pages_limit_what_a_browser_may_load(client: TestClient) -> None:
+    policy = client.get("/", headers=ANNA).headers["content-security-policy"]
+    for directive in ("default-src 'self'", "base-uri 'none'", "form-action 'self'"):
+        assert directive in policy
+
+
 def test_health_and_version_need_no_sign_in(client: TestClient) -> None:
     assert client.get("/healthz").json() == {"status": "ok"}
     assert client.get("/version").json() == {"version": "abc"}
