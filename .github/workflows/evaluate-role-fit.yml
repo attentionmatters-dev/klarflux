@@ -1,6 +1,6 @@
 name: Evaluate role fit
 
-# Runs the role fit, work model, role name and must-have prompts against their
+# Runs the role fit, work model, role name, must-have and CV split prompts against their
 # synthetic evaluation sets with the real model (ADR-0020, ADR-0022) and judges
 # them against the baseline measured on main (#244). Every step runs, even when
 # an earlier one fails; the job summary shows one row per step. Started by hand

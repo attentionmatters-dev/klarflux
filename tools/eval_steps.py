@@ -1,4 +1,4 @@
-"""The four AI steps as judges over their synthetic evaluation sets (#244).
+"""The AI steps as judges over their synthetic evaluation sets (#244).
 
 Each step loads its set once and returns a judge: a function that runs the real
 model on the given case numbers and says, per answered case, whether the answer
@@ -20,6 +20,7 @@ from typing import Any
 from klarflux import must_have, role_fit, role_names, work_model
 from klarflux.ai import Model, Prices
 from klarflux.evaluation import Answer, Judge
+from klarflux.hosted import cv_split
 from klarflux.models import (
     CheckResult,
     NoGo,
@@ -31,6 +32,7 @@ from klarflux.models import (
     WorkModelLevel,
     role_name_key,
 )
+from tools import eval_cv
 
 SETS = Path(__file__).parent.parent / "tests/fixtures/synthetic"
 
@@ -273,9 +275,15 @@ def must_have_step() -> Step:
     return _step("must_have", must_have.PROMPT_VERSION, list(items.values()), judge)
 
 
+def cv_split_step() -> Step:
+    items = _load("cv_split_eval.json")["cvs"]
+    return _step("cv_split", cv_split.PROMPT_VERSION, items, eval_cv.judge(items, _answer))
+
+
 STEPS: dict[str, Callable[[], Step]] = {
     "role_fit": role_fit_step,
     "work_model": work_model_step,
     "role_names": role_names_step,
     "must_have": must_have_step,
+    "cv_split": cv_split_step,
 }

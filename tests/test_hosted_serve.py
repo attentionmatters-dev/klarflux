@@ -40,7 +40,16 @@ def test_the_list_of_invited_users_is_applied_at_every_start(tmp_path: Path) -> 
 
 def test_an_employer_check_needs_a_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("KLARFLUX_ANTHROPIC_API_KEY", "test-key")
-    assert serve.config(env(tmp_path)).researcher is not None
+    config = serve.config(env(tmp_path))
+    assert config.researcher is not None and config.splitter is not None
+
+
+def test_without_a_key_there_is_neither_employer_check_nor_cv_upload(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("KLARFLUX_ANTHROPIC_API_KEY", raising=False)
+    config = serve.config(env(tmp_path))
+    assert config.researcher is None and config.splitter is None
 
 
 def test_without_a_database_the_application_does_not_start(monkeypatch: pytest.MonkeyPatch) -> None:

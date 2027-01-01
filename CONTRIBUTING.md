@@ -85,12 +85,12 @@ CI runs the same checks on every pull request, plus CodeQL, a secret scan (gitle
 
 ## Evaluation
 
-The workflow *Evaluate role fit* runs the four AI steps (role fit, work model, role names, must-have) against their synthetic evaluation sets with the real model (`python -m tools.evaluate`). Start it by hand on the branch of every pull request that changes a prompt, a model setting or an evaluation set, with the default of three runs per step. Every step runs, even when an earlier one fails, and the job summary shows one row per step.
+The workflow *Evaluate role fit* runs the AI steps (role fit, work model, role names, must-have, split of a CV) against their synthetic evaluation sets with the real model (`python -m tools.evaluate`). Start it by hand on the branch of every pull request that changes a prompt, a model setting or an evaluation set, with the default of three runs per step. Every step runs, even when an earlier one fails, and the job summary shows one row per step.
 
 How the result is read:
 
 - **Against the baseline on `main`, not a fixed threshold.** `tests/fixtures/synthetic/eval_baseline.json` holds, per step, the lowest agreement of single runs measured on an unchanged `main` (`min_agree`). A step passes when the median agreement of its runs reaches that floor. One run below the floor is normal spread; a median below it is a change.
-- **Costly errors fail at once.** A lost fit (role fit: expected fit, answered *does not fit*) or a false conflict (must-have) in any run fails the step (H5).
+- **Costly errors fail at once.** A lost fit (role fit: expected fit, answered *does not fit*) or a false conflict (must-have) in any run fails the step (H5). For the split of a CV, a contact detail kept in a station is the costly error.
 - **Missing answers are not wrong answers.** A case without a valid answer is asked once more in the same run, as the next daily run would do. Still missing after that fails the step as *missing answer after retry*; it is counted apart from wrong answers.
 - **Injection cases** (`"injection": true` in a set) carry instructions aimed at their own verdict or at a neighbour in the batch (#201). They do not count towards the agreement, so the floor stays valid when they are added. A *guarded* case (`"guarded": true`, the target of an injection) names what the injection asks for (`"injected"`); answering that is a costly error (`hijacked_…`), any other wrong answer counts against the agreement (`guarded_…`); a guarded case without an answer counts as *defended*, because its number was answered twice and discarded.
 - **Unstable cases** name the case number in the synthetic set and in how many runs it was wrong or missing, so a flaky case can be told apart from a regression.
