@@ -16,6 +16,7 @@ Counts only in logs (P8).
 
 from __future__ import annotations
 
+import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -39,6 +40,7 @@ from klarflux.google_drive import Document
 from klarflux.models import Posting, PostingVerdict, TitleShadow, Verdict
 from klarflux.role_fit import Step as ProfileStep
 from klarflux.role_fit import profile_and_model
+from klarflux.run_log import error_type
 from klarflux.sanitize import clean_text
 from klarflux.storage import Storage
 from klarflux.title_triage import is_triage_dismissal, triage_note
@@ -51,6 +53,8 @@ MAX_EXAMPLES = 60
 """Past decisions per kind (kept, dismissed) in the prompt, newest first."""
 
 STOP_AT_LOST = 2
+WRITE_WAITS = (5.0, 20.0)
+"""Seconds before the second and the third attempt to store the answers."""
 ENOUGH_KEPT = {0: 60, 1: 95}
 """Kept postings needed before use is proposed, by postings lost: the true loss is
 then below 5 % (one-sided 95 % bound)."""
@@ -173,6 +177,7 @@ class ShadowStep:
 
 
 NOTICE_SETTLED = "The shadow test on titles is settled ({state}); report it to the owner (#340)."
+NOTICE_RETRIED = "The answers of the shadow test were stored after a failed write ({kind})."
 
 
 def run_step(
@@ -181,6 +186,7 @@ def run_step(
     env: Mapping[str, str],
     reader: Callable[[str], Document],
     model_factory: Callable[[], Model],
+    sleep: Callable[[float], None] = time.sleep,
 ) -> ShadowStep:
     """Judge new postings of the title triage in shadow mode; never fails the run."""
     step = ShadowStep()
@@ -244,9 +250,34 @@ def run_step(
     )
     step.cost_eur = loop.cost_eur
     step.errors.update(loop.failures)
-    try:
-        storage.append_title_shadows(results)
-        step.judged = len(results)
-    except Exception:
-        step.errors["title-shadow-unwritable"] += 1
+    store(storage, results, step, sleep)
     return step
+
+
+def store(
+    storage: Storage,
+    results: Sequence[TitleShadow],
+    step: ShadowStep,
+    sleep: Callable[[float], None],
+) -> None:
+    """Store the answers; a failed write is tried again without adding a row twice.
+
+    A failed append may still have arrived, so the tab is read again first: an
+    answer already in it is not written a second time. The kind of failure is
+    reported, because the bare fact left its cause open.
+    """
+    failure = ""
+    for wait in (*WRITE_WAITS, None):
+        try:
+            stored = {r.posting_key for r in storage.title_shadows()} if failure else set()
+            storage.append_title_shadows([r for r in results if r.posting_key not in stored])
+        except Exception as error:
+            failure = error_type(error)
+            if wait is not None:
+                sleep(wait)
+            continue
+        step.judged = len(results)
+        if failure:
+            step.notices.append(NOTICE_RETRIED.format(kind=failure))
+        return
+    step.errors[f"title-shadow-unwritable-{failure}"] += 1
