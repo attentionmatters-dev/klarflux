@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Hosted app: the details of a run tell the figures of the run from the state of all postings, and the page shows how many places have a drive time and when places were looked up last.
 - The MIT License names the owner as copyright holder instead of the brand, as in the other repositories; the licence terms are unchanged (owner's decision, 2027-01-02). The personal data scan exempts this one line.
 - Hosted app: pages and actions answer faster. Records that did not change are no longer read again for every page, and a change writes only the rows it adds.
 - Hosted app: the details of a run show how many postings were sorted out for a must-have and for the place.

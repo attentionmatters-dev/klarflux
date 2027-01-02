@@ -194,6 +194,8 @@ def test_sorted_out_and_runs_are_listed(client: TestClient) -> None:
     assert "Vollständig" in client.get("/runs", headers=ANNA).text
     assert "Alert-Texte gefunden" in client.get("/runs", headers=ANNA).text
     assert "Wegen Ort aussortiert" in client.get("/runs", headers=ANNA).text
+    assert "Stand aller Stellen nach dem Lauf" in client.get("/runs", headers=ANNA).text
+    assert "Fahrzeiten: noch kein Ort" in client.get("/runs", headers=ANNA).text
 
 
 def test_a_local_run_works_without_the_sign_in_header(database: Database) -> None:

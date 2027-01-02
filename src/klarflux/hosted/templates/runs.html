@@ -2,6 +2,9 @@
 {% block title %}Läufe · klarflux{% endblock %}
 {% block main %}
 <h1>Läufe</h1>
+{% if drives.places %}<p class="meta">Fahrzeiten: {{ drives.places }} Orte bekannt, zuletzt nachgeschlagen am {{ drives.last.strftime("%d.%m.") }} ({{ drives.on_last }} Orte).</p>
+{% elif rows %}<p class="meta">Fahrzeiten: noch kein Ort nachgeschlagen.</p>
+{% endif %}
 {% if not rows %}
 <p>Noch kein Lauf.</p>
 {% endif %}
@@ -14,18 +17,20 @@
 <summary>Einzelheiten</summary>
 <table>
 <tbody>
+<tr><th colspan="2">In diesem Lauf</th></tr>
 <tr><td>Stellen gefunden</td><td>{{ r.postings_found }}</td></tr>
-<tr><td>davon mit Anzeigentext</td><td>{{ r.postings_with_text }}</td></tr>
 <tr><td>Alert-Texte gesucht</td><td>{{ r.alert_lookups_tried }}</td></tr>
 <tr><td>Alert-Texte gefunden</td><td>{{ r.alert_lookups_found }}</td></tr>
-<tr><td>Passung bewertet</td><td>{{ r.postings_classified }}</td></tr>
 <tr><td>Ausschlusskriterien geprüft</td><td>{{ r.must_have_checked }}</td></tr>
+<tr><td>Passung bewertet</td><td>{{ r.postings_classified }}</td></tr>
+<tr><td>davon anhand des Anzeigentexts</td><td>{{ r.postings_with_text }}</td></tr>
+<tr><td>KI-Kosten</td><td>{{ "%.2f"|format(r.cost_eur) }} €</td></tr>
+<tr><td>Fehler</td><td>{{ r.errors }}</td></tr>
+<tr><th colspan="2">Stand aller Stellen nach dem Lauf</th></tr>
 <tr><td>Wegen Ausschlusskriterium aussortiert</td><td>{{ r.must_have_excluded }}</td></tr>
 <tr><td>Wegen Ort aussortiert</td><td>{{ r.location_excluded }}</td></tr>
 <tr><td>Offen ohne Text</td><td>{{ r.title_triage }}</td></tr>
 <tr><td>Warten auf Text</td><td>{{ r.waiting_for_text }}</td></tr>
-<tr><td>KI-Kosten</td><td>{{ "%.2f"|format(r.cost_eur) }} €</td></tr>
-<tr><td>Fehler</td><td>{{ r.errors }}</td></tr>
 </tbody>
 </table>
 {% if r.error_types %}<p class="meta">{{ r.error_types|join(", ") }}</p>{% endif %}
