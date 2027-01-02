@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import date, timedelta
 
 import pytest
@@ -88,8 +88,11 @@ def answering(*hide: bool) -> Callable[[str], str]:
     return reply
 
 
-def run(store: InMemoryStorage, model: FakeModel) -> ShadowStep:
-    return run_step(store, DAY, ENV, lambda _: Document("Synthetic profile.", "v1"), lambda: model)
+def run(
+    store: InMemoryStorage, model: FakeModel, sleep: Callable[[float], None] = lambda _: None
+) -> ShadowStep:
+    profile = Document("Synthetic profile.", "v1")
+    return run_step(store, DAY, ENV, lambda _: profile, lambda: model, sleep)
 
 
 def test_a_triage_posting_is_judged_once_and_stays_in_the_triage() -> None:
@@ -198,6 +201,47 @@ def test_a_failed_or_invalid_answer_never_fails_the_run() -> None:
             raise StorageError("synthetic")
 
     assert run(Broken(), FakeModel()).errors["title-shadow-unreadable"] == 1
+
+
+class Unavailable(Exception):
+    status_code = 503
+
+
+class Flaky(InMemoryStorage):
+    """Its first writes of answers fail, before or after the rows arrived."""
+
+    failures = 0
+    arrives = False
+
+    def append_title_shadows(self, rows: Sequence[TitleShadow]) -> None:
+        failing = self.failures > 0
+        self.failures -= 1
+        if self.arrives or not failing:
+            super().append_title_shadows(rows)
+        if failing:
+            raise Unavailable
+
+
+@pytest.mark.parametrize("arrives", [False, True])
+def test_a_failed_write_is_repeated_without_storing_an_answer_twice(arrives: bool) -> None:
+    store = Flaky(postings=[alert(1), alert(2)])
+    store.failures, store.arrives = 1, arrives
+    shortlist_step(store, DAY)
+    waits: list[float] = []
+    step = run(store, FakeModel(answering(True, False)), waits.append)
+    assert [r.posting_key for r in store.shadows] == [key(1), key(2)]
+    assert (step.judged, sum(step.errors.values()), waits) == (2, 0, [5.0])
+    assert "unavailable-503" in step.notices[0]
+
+
+def test_a_write_that_keeps_failing_is_reported_with_its_kind() -> None:
+    store = Flaky(postings=[alert(1)])
+    store.failures = 3
+    shortlist_step(store, DAY)
+    step = run(store, FakeModel(answering(False)))
+    assert (step.judged, store.shadows) == (0, [])
+    assert step.errors == {"title-shadow-unwritable-unavailable-503": 1}
+    assert run(store, FakeModel(answering(False))).judged == 1
 
 
 def test_a_title_is_stored_once() -> None:

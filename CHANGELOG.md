@@ -41,6 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Shadow test on titles (#340): a failed write of the answers is tried again up to twice, without storing an answer twice, and the error type names the kind of failure (`title-shadow-unwritable-<kind>`).
 - Hosted app: visitors of the open demo who change something at the same moment no longer get an error page.
 - The must-have check reads the whole posting text (up to 40,000 characters) instead of the first 4,000, so a no-go at the end of a long posting is no longer missed. The other AI steps still get the first 4,000. Postings already checked are not checked again.
 - Run log and run summary on GitHub no longer count kept postings with a conflict and copies of dismissed postings; the numbers stay in the tab `runs`.

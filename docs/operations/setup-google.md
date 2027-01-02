@@ -239,6 +239,7 @@ Look up the error type from the run summary or the run log. The run ID (`gh-<num
 | `role-fit-model-error`, other statuses | partial | The AI model could not be called; the postings are classified in a later run. | Steps 12.1 to 12.3 |
 | `work-model-model-error-*`, `role-names-model-error-*`, `must-have-model-error-*` | partial | The same causes as for `role-fit-model-error-*`, in the work model, role name or must-have step (#200). | As for `role-fit-model-error-*` |
 | `role-fit-unwritable`, `work-model-unwritable`, `role-names-unwritable`, `must-have-unwritable` | partial | Results could not be written to the sheet; the AI cost is recorded and the postings are assessed again in a later run (#200). | Usually a temporary Google error; if it recurs, check the sheet's tab |
+| `title-shadow-unwritable-…` | partial | The answers of the shadow test on titles (#340) could not be stored in three attempts; the ending names the kind of failure, such as an HTTP status | Nothing is lost for the candidate, and the next run judges the titles again. If it repeats, look up the HTTP status; a server error (5xx) passes by itself |
 | `verdict-inbox-unreadable` | partial | The verdict inbox cannot be read. | Step 13: sharing and secret |
 | `source-inbox-unreadable` | partial | The source inbox cannot be read. | Step 14: sharing and secret |
 | `sitemap-blocked` | partial | A career sitemap is disallowed by the site's robots.txt, or the robots.txt could not be read. | Check the address; if the site disallows access, set the source to `paused` |
