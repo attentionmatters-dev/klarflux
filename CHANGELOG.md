@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The MIT License names the owner as copyright holder instead of the brand, as in the other repositories; the licence terms are unchanged (owner's decision, 2027-01-02).
 - Hosted app: pages and actions answer faster. Records that did not change are no longer read again for every page, and a change writes only the rows it adds.
 - Hosted app: the details of a run show how many postings were sorted out for a must-have and for the place.
 - Hosted app: the run looks up drive times to new workplaces when the key of the route service is set, so the presence limit of the user works as in the run on the sheet.
