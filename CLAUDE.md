@@ -20,7 +20,7 @@ Read the documents below when the task touches them, not all of them up front. T
 
 These rules are never broken, regardless of the task.
 
-1. **No real personal data in the repository.** Never write real names, CVs, cover letters, employers of the candidate, salary data, contacts or sheet IDs into code, tests, fixtures, prompts, examples, docs, issues or commit messages. Use the synthetic test candidate only. (ADR-0011)
+1. **No real personal data in the repository.** Never write real names, CVs, cover letters, employers of the candidate, salary data, contacts or sheet IDs into code, tests, fixtures, prompts, examples, docs, issues or commit messages. Use the synthetic test candidate only. Exception: the copyright line in `LICENSE` names the owner. (ADR-0011)
 2. **No content in CI logs.** Logs contain technical information only: counts, durations, status, error types. Never log posting texts, assessments, experience entries or company names. Write log output only through `klarflux.logging.log_event`; `print()` is banned by ruff. (P8)
 3. **No external actions by the system.** Do not implement capabilities that send e-mails, applications or messages, or that change rules without human approval. (P1, ADR-0008)
 4. **No secrets in code.** Configuration comes from environment variables or git-ignored local files.

@@ -71,3 +71,25 @@ def test_every_tracked_file_is_checked(
 
 def test_files_without_a_term_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert run_in(tmp_path, monkeypatch, **{"clean.txt": b"nothing", "image.png": b"\x89PNG"}) == 0
+
+
+def test_the_copyright_line_of_the_license_may_name_the_owner(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    content = b"MIT License\n\nCopyright (c) 2026 Jane Example\n\nPermission is granted"
+    assert run_in(tmp_path, monkeypatch, LICENSE=content) == 0
+
+
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("LICENSE", b"MIT License\n\nWritten by Jane Example"),
+        ("LICENSE", b"Copyright (c) 2026 Jane Example, 1 Example Road"),
+        ("LICENSE", b"Copyright (c) 2026 Jane Example\nCopyright (c) 2026 Jane Example"),
+        ("README.md", b"Copyright (c) 2026 Jane Example"),
+    ],
+)
+def test_the_exemption_covers_nothing_else(
+    name: str, content: bytes, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert run_in(tmp_path, monkeypatch, **{name: content}) == 1

@@ -12,6 +12,9 @@ Findings report file and line only, never the matched term (P8).
 Every tracked file is read, whatever its name or encoding, and its name is
 checked too. Files that are no text are searched byte by byte.
 
+One line is exempt: the copyright line in ``LICENSE`` names the owner
+(CLAUDE.md, hard rule 1).
+
 Usage: ``python tools/check_personal_data.py [FILE ...]``
 Without arguments, all files tracked by git are checked.
 """
@@ -29,6 +32,9 @@ ENV_VAR = "KLARFLUX_DENYLIST"
 REQUIRE_VAR = "KLARFLUX_REQUIRE_DENYLIST"
 LOCAL_FILE = Path(".denylist")
 SKIPPED_FILES = {"uv.lock"}
+LICENSE_FILE = Path("LICENSE")
+COPYRIGHT_LINE = re.compile(r"^Copyright \(c\) \d{4} [^\W\d_]+(?: [^\W\d_]+){0,2}$", re.MULTILINE)
+"""Year and a name of up to three words, nothing else: no address, number or further text."""
 GAP = r"[\s#>*_.-]+"
 """Between the words of a term: spaces, a line break with comment signs, or signs in file names."""
 
@@ -82,6 +88,12 @@ def read_text(path: Path) -> str:
     return data.decode("latin-1") + "\n" + data.decode("utf-8", errors="replace")
 
 
+def searchable_text(path: Path) -> str:
+    """The content without the one exempt line; the line numbers stay as they are."""
+    text = read_text(path)
+    return COPYRIGHT_LINE.sub("", text, count=1) if path == LICENSE_FILE else text
+
+
 def main(argv: list[str]) -> int:
     terms = load_terms()
     if not terms:
@@ -99,7 +111,7 @@ def main(argv: list[str]) -> int:
             findings += 1
             print(f"File {number} of {len(files)}: denylisted term in the file name")
             continue
-        for line in find_matches(read_text(path), pattern):
+        for line in find_matches(searchable_text(path), pattern):
             findings += 1
             print(f"{name}:{line}: denylisted term")
     print(f"Checked {checked} file(s), {findings} finding(s).")
