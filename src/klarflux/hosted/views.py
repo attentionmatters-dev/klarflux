@@ -161,6 +161,24 @@ def latest_runs(storage: InMemoryStorage, limit: int = 10) -> list[Run]:
     return sorted(storage.runs, key=lambda r: r.started_at, reverse=True)[:limit]
 
 
+@dataclass(frozen=True)
+class DriveTimes:
+    """How many places have a drive time and when places were looked up last."""
+
+    places: int = 0
+    last: date | None = None
+    on_last: int = 0
+
+
+def drive_times(storage: InMemoryStorage) -> DriveTimes:
+    rows = storage.drive_time_rows
+    if not rows:
+        return DriveTimes()
+    last = max(r.looked_up_on for r in rows)
+    on_last = sum(r.looked_up_on == last for r in rows)
+    return DriveTimes(len({r.place for r in rows}), last, on_last)
+
+
 def verdict_for(choice: str, posting_key: str, text: str | None, today: date) -> PostingVerdict:
     """The verdict one of the three choices of the list stands for (behaviour 9)."""
     if choice not in CHOICES:

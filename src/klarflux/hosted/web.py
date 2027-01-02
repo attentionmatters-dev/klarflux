@@ -200,7 +200,7 @@ def _add_pages(app: FastAPI, site: Site) -> None:
 
     @app.get("/runs", response_class=HTMLResponse)
     def runs(request: Request) -> HTMLResponse:
-        return site.page(request, "runs", rows=views.latest_runs)
+        return site.page(request, "runs", rows=views.latest_runs, drives=views.drive_times)
 
 
 def _add_actions(app: FastAPI, site: Site) -> None:
